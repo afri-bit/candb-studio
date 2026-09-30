@@ -242,11 +242,15 @@ export function signalActiveForMux(
  * A shallow copy of `message` whose signals are limited to the selected mux group
  * (non-multiplexed signals and the multiplexor are always kept). Returns the
  * original message when `muxValue` is `null`.
+ *
+ * Generic over the message/signal shape so callers keep their richer types
+ * (e.g. the webview `MessageDescriptor`) instead of being widened to
+ * {@link OccupancyMessage}.
  */
-export function messageForMux(
-  message: OccupancyMessage,
-  muxValue: number | null,
-): OccupancyMessage {
+export function messageForMux<
+  S extends Pick<OccupancySignal, 'multiplex'>,
+  M extends { signals: S[] },
+>(message: M, muxValue: number | null): M {
   if (muxValue === null) {
     return message;
   }

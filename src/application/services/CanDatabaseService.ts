@@ -315,11 +315,25 @@ export class CanDatabaseService {
             ref.byteOrder =
                 changes.byteOrder === 'big_endian' ? ByteOrder.BigEndian : ByteOrder.LittleEndian;
         }
+        if ('multiplex' in changes) {
+            const m = changes.multiplex;
+            if (m === 'multiplexor') {
+                ref.multiplexIndicator = MultiplexIndicator.Multiplexor;
+                ref.multiplexValue = undefined;
+            } else if (m === 'none') {
+                ref.multiplexIndicator = MultiplexIndicator.None;
+                ref.multiplexValue = undefined;
+            } else if (typeof m === 'number') {
+                ref.multiplexIndicator = MultiplexIndicator.MultiplexedSignal;
+                ref.multiplexValue = m;
+            }
+        }
 
         const defChanges: Record<string, unknown> = { ...changes };
         delete defChanges.startBit;
         delete defChanges.bitLength;
         delete defChanges.byteOrder;
+        delete defChanges.multiplex;
 
         if (Object.keys(defChanges).length === 0) {
             this.eventBus.emit('database:changed', { database: db, uri });
@@ -379,6 +393,7 @@ export class CanDatabaseService {
             startBit,
             bitLength: def.bitLength,
             byteOrder: def.byteOrder,
+            multiplexIndicator: MultiplexIndicator.None,
         });
         this.eventBus.emit('database:changed', { database: db, uri });
     }
@@ -554,6 +569,8 @@ export class CanDatabaseService {
             startBit: srcResolved.startBit,
             bitLength: srcResolved.bitLength,
             byteOrder: srcResolved.byteOrder,
+            multiplexIndicator: srcResolved.multiplexIndicator,
+            multiplexValue: srcResolved.multiplexValue,
         });
         this.eventBus.emit('database:changed', { database: db, uri });
     }
@@ -670,8 +687,6 @@ export class CanDatabaseService {
             receivingNodes: [...source.receivingNodes],
             valueDescriptions: new Map(source.valueDescriptions),
             valueTableName: source.valueTableName,
-            multiplexIndicator: source.multiplexIndicator,
-            multiplexValue: source.multiplexValue,
             comment: source.comment,
         });
     }
@@ -717,19 +732,6 @@ export class CanDatabaseService {
                 signal.valueType = SignalValueType.IEEEDouble;
             } else if (typeof isSigned === 'boolean') {
                 signal.valueType = isSigned ? SignalValueType.Signed : SignalValueType.Unsigned;
-            }
-        }
-        if ('multiplex' in changes) {
-            const m = changes.multiplex;
-            if (m === 'multiplexor') {
-                signal.multiplexIndicator = MultiplexIndicator.Multiplexor;
-                signal.multiplexValue = undefined;
-            } else if (m === 'none') {
-                signal.multiplexIndicator = MultiplexIndicator.None;
-                signal.multiplexValue = undefined;
-            } else if (typeof m === 'number') {
-                signal.multiplexIndicator = MultiplexIndicator.MultiplexedSignal;
-                signal.multiplexValue = m;
             }
         }
         if ('valueTableName' in changes) {

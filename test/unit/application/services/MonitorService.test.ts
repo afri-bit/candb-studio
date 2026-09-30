@@ -270,41 +270,31 @@ suite('MonitorService', () => {
     function makeMultiplexedDatabase(): CanDatabase {
       const database = new CanDatabase();
       database.signalPool.push(
-        new Signal({
-          name: 'GearSelector',
-          startBit: 0,
-          bitLength: 4,
-          multiplexIndicator: MultiplexIndicator.Multiplexor,
-        }),
-        new Signal({
-          name: 'DriveData',
-          startBit: 4,
-          bitLength: 8,
-          multiplexIndicator: MultiplexIndicator.MultiplexedSignal,
-          multiplexValue: 0,
-        }),
-        new Signal({
-          name: 'ReverseData',
-          startBit: 4,
-          bitLength: 8,
-          multiplexIndicator: MultiplexIndicator.MultiplexedSignal,
-          multiplexValue: 1,
-        }),
-        new Signal({
-          name: 'NeutralFlag',
-          startBit: 12,
-          bitLength: 1,
-          multiplexIndicator: MultiplexIndicator.MultiplexedSignal,
-          multiplexValue: 2,
-        }),
+        new Signal({ name: 'GearSelector', startBit: 0, bitLength: 4 }),
+        new Signal({ name: 'DriveData', startBit: 4, bitLength: 8 }),
+        new Signal({ name: 'ReverseData', startBit: 4, bitLength: 8 }),
+        new Signal({ name: 'NeutralFlag', startBit: 12, bitLength: 1 }),
       );
+      // Multiplexing is per frame, so it lives on the message-signal refs.
+      const muxByName: Record<
+        string,
+        { indicator: MultiplexIndicator; value?: number }
+      > = {
+        GearSelector: { indicator: MultiplexIndicator.Multiplexor },
+        DriveData: { indicator: MultiplexIndicator.MultiplexedSignal, value: 0 },
+        ReverseData: { indicator: MultiplexIndicator.MultiplexedSignal, value: 1 },
+        NeutralFlag: { indicator: MultiplexIndicator.MultiplexedSignal, value: 2 },
+      };
       const msg = new Message({ id: 500, name: 'GearboxStatus', dlc: 8 });
       for (const s of database.signalPool) {
+        const mux = muxByName[s.name];
         msg.addSignalRef({
           signalName: s.name,
           startBit: s.startBit,
           bitLength: s.bitLength,
           byteOrder: ByteOrder.LittleEndian,
+          multiplexIndicator: mux.indicator,
+          multiplexValue: mux.value,
         });
       }
       database.addMessage(msg);

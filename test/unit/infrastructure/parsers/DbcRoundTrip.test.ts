@@ -303,29 +303,27 @@ suite('DbcRoundTrip', () => {
 
         test('multiplexor indicator survives round-trip', () => {
             const { db } = roundTrip(dbc);
-            assert.strictEqual(
-                db.findPoolSignalByName('GearSelector')!.multiplexIndicator,
-                MultiplexIndicator.Multiplexor,
-            );
+            const sig = db.findMessageById(500)!.findSignalByName('GearSelector', db.signalPool, db)!;
+            assert.strictEqual(sig.multiplexIndicator, MultiplexIndicator.Multiplexor);
         });
 
         test('m0 multiplexed indicator survives round-trip', () => {
             const { db } = roundTrip(dbc);
-            const sig = db.findPoolSignalByName('DriveData')!;
+            const sig = db.findMessageById(500)!.findSignalByName('DriveData', db.signalPool, db)!;
             assert.strictEqual(sig.multiplexIndicator, MultiplexIndicator.MultiplexedSignal);
             assert.strictEqual(sig.multiplexValue, 0);
         });
 
         test('m1 multiplexed indicator survives round-trip', () => {
             const { db } = roundTrip(dbc);
-            const sig = db.findPoolSignalByName('ReverseData')!;
+            const sig = db.findMessageById(500)!.findSignalByName('ReverseData', db.signalPool, db)!;
             assert.strictEqual(sig.multiplexIndicator, MultiplexIndicator.MultiplexedSignal);
             assert.strictEqual(sig.multiplexValue, 1);
         });
 
         test('m2 multiplexed indicator survives round-trip', () => {
             const { db } = roundTrip(dbc);
-            const sig = db.findPoolSignalByName('NeutralFlag')!;
+            const sig = db.findMessageById(500)!.findSignalByName('NeutralFlag', db.signalPool, db)!;
             assert.strictEqual(sig.multiplexValue, 2);
         });
     });

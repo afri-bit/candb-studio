@@ -745,34 +745,41 @@ suite('DbcParser', () => {
 
     test('M token → MultiplexIndicator.Multiplexor', () => {
       const db = parser.parse(muxDbc);
-      const sig = db.findPoolSignalByName('GearSelector')!;
+      const sig = db.findMessageById(500)!.findSignalByName('GearSelector', db.signalPool, db)!;
       assert.strictEqual(sig.multiplexIndicator, MultiplexIndicator.Multiplexor);
     });
 
     test('m0 token → MultiplexIndicator.MultiplexedSignal with multiplexValue 0', () => {
       const db = parser.parse(muxDbc);
-      const sig = db.findPoolSignalByName('DriveData')!;
+      const sig = db.findMessageById(500)!.findSignalByName('DriveData', db.signalPool, db)!;
       assert.strictEqual(sig.multiplexIndicator, MultiplexIndicator.MultiplexedSignal);
       assert.strictEqual(sig.multiplexValue, 0);
     });
 
     test('m1 token → MultiplexIndicator.MultiplexedSignal with multiplexValue 1', () => {
       const db = parser.parse(muxDbc);
-      const sig = db.findPoolSignalByName('ReverseData')!;
+      const sig = db.findMessageById(500)!.findSignalByName('ReverseData', db.signalPool, db)!;
       assert.strictEqual(sig.multiplexIndicator, MultiplexIndicator.MultiplexedSignal);
       assert.strictEqual(sig.multiplexValue, 1);
     });
 
     test('m2 token → multiplexValue 2', () => {
       const db = parser.parse(muxDbc);
-      assert.strictEqual(db.findPoolSignalByName('NeutralFlag')!.multiplexValue, 2);
+      const sig = db.findMessageById(500)!.findSignalByName('NeutralFlag', db.signalPool, db)!;
+      assert.strictEqual(sig.multiplexValue, 2);
     });
 
     test('regular signal alongside muxed signals → MultiplexIndicator.None', () => {
       const db = parser.parse(muxDbc);
-      const sig = db.findPoolSignalByName('Regular')!;
+      const sig = db.findMessageById(500)!.findSignalByName('Regular', db.signalPool, db)!;
       assert.strictEqual(sig.multiplexIndicator, MultiplexIndicator.None);
       assert.strictEqual(sig.multiplexValue, undefined);
+    });
+
+    test('multiplexing is stored on the ref, not the shared pool signal', () => {
+      const db = parser.parse(muxDbc);
+      const pool = db.findPoolSignalByName('GearSelector')!;
+      assert.strictEqual(pool.multiplexIndicator, MultiplexIndicator.None);
     });
 
     test('message contains all 5 signal refs', () => {
@@ -796,7 +803,8 @@ suite('DbcParser', () => {
       const db = parser.parse(content);
       assert.ok(db.findMessageById(500), 'GearboxStatus message must be parsed');
       assert.strictEqual(
-        db.findPoolSignalByName('GearSelector')!.multiplexIndicator,
+        db.findMessageById(500)!.findSignalByName('GearSelector', db.signalPool, db)!
+          .multiplexIndicator,
         MultiplexIndicator.Multiplexor,
       );
     });

@@ -57,6 +57,12 @@
   let commentDraft = $state('');
   /** Active multiplexor group; `null` = message has no multiplexing (show all). */
   let selectedMuxValue = $state<number | null>(null);
+  /**
+   * Raw id of a posted id change awaiting the host echo. Selection moves to it only
+   * once the host accepts the change; a rejected change (duplicate id, validation)
+   * never produces a message with this id, so the current selection is preserved.
+   */
+  let pendingTargetId = $state<number | null>(null);
 
   let sortedNodeNames = $derived(
     [...nodes]
@@ -244,6 +250,19 @@
     });
   });
 
+  // A posted id change is only reflected in the selection once the host echoes a
+  // message carrying the new id (i.e. the change was accepted).
+  $effect(() => {
+    const target = pendingTargetId;
+    if (target === null) return;
+    if (messages.some((m) => m.id === target)) {
+      untrack(() => {
+        selectedMessageId = target;
+        pendingTargetId = null;
+      });
+    }
+  });
+
   function onPropertyChange(key: string, value: string | number | boolean) {
     if (selectedMessageId === null || !selectedMessage) return;
     const uri = get(documentUri);
@@ -259,6 +278,7 @@
       const arb =
         key === 'id' ? Math.max(0, Math.floor(Number(value))) : arbitrationId(selectedMessage.id);
       const rawId = toRawId(arb, extended);
+      if (rawId === selectedMessage.id) return;
       vscode.postMessage({
         type: 'updateMessage',
         payload: {
@@ -267,8 +287,9 @@
           changes: { id: rawId },
         },
       });
-      // Keep the selection pointed at the (possibly renumbered) message.
-      selectedMessageId = rawId;
+      // Do not move the selection yet: follow the echoed database so a rejected id
+      // change (duplicate id, validation) leaves selection on the existing message.
+      pendingTargetId = rawId;
       return;
     }
 
@@ -343,6 +364,7 @@
     });
     selectedMessageId = null;
     selectedIndex = null;
+    pendingTargetId = null;
   }
 
   function linkPoolSignalToSelectedMessage() {
@@ -509,6 +531,7 @@
           onSelect={(i, row) => {
             selectedIndex = i;
             selectedMessageId = row.messageId as number;
+            pendingTargetId = null;
           }}
           emptyText="No messages defined"
         />

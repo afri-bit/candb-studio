@@ -7,6 +7,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@bit-occupancy': path.resolve(__dirname, '../src/core/layout/bitOccupancy.ts'),
+      '@can-id': path.resolve(__dirname, '../src/core/models/bus/canId.ts'),
     },
   },
   // Occupancy math lives under src/core (outside webview-ui/)

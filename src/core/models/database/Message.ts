@@ -2,6 +2,7 @@ import type { CanDatabase } from './CanDatabase';
 import type { MessageSignalRef } from './MessageSignalRef';
 import { Signal } from './Signal';
 import { mergeEffectiveValueDescriptions } from './valueDescriptionMerge';
+import { formatMessageId } from '../bus/canId';
 
 /**
  * A CAN message definition.
@@ -92,8 +93,8 @@ export class Message {
                 receivingNodes: [...def.receivingNodes],
                 valueDescriptions: merged,
                 valueTableName: def.valueTableName,
-                multiplexIndicator: def.multiplexIndicator,
-                multiplexValue: def.multiplexValue,
+                multiplexIndicator: ref.multiplexIndicator,
+                multiplexValue: ref.multiplexValue,
                 comment: def.comment,
             });
         });
@@ -124,8 +125,8 @@ export class Message {
             receivingNodes: [...def.receivingNodes],
             valueDescriptions: merged,
             valueTableName: def.valueTableName,
-            multiplexIndicator: def.multiplexIndicator,
-            multiplexValue: def.multiplexValue,
+            multiplexIndicator: ref.multiplexIndicator,
+            multiplexValue: ref.multiplexValue,
             comment: def.comment,
         });
     }
@@ -151,10 +152,10 @@ export class Message {
     }
 
     /**
-     * Display form of the id: marker-free hex with an `x` suffix for extended frames
-     * (e.g. standard `0x64`, extended `0x64x`).
+     * Display form of the id: marker-free hex (zero-padded to 3 digits) with an `x`
+     * suffix for extended frames (e.g. standard `0x064`, extended `0x064x`).
      */
     get idHex(): string {
-        return `0x${this.arbitrationId.toString(16).toUpperCase()}${this.isExtended ? 'x' : ''}`;
+        return formatMessageId(this.id);
     }
 }
