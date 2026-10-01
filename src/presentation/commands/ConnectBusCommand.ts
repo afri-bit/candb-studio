@@ -5,12 +5,15 @@ import { CanBusState } from '../../core/enums/CanBusState';
 import type { ICanBusAdapter } from '../../core/interfaces/bus/ICanBusAdapter';
 import { CanChannel } from '../../core/models/bus/CanChannel';
 import { AdapterFactory } from '../../infrastructure/adapters/AdapterFactory';
-import { SocketCanAdapter } from '../../infrastructure/adapters/SocketCanAdapter';
+import { isHardwareAdapter } from '../../infrastructure/adapters/AdapterKind';
 import { VirtualCanAdapter } from '../../infrastructure/adapters/VirtualCanAdapter';
 import { Commands, DEFAULT_BITRATE } from '../../shared/constants';
 import type { EventBus } from '../../shared/events/EventBus';
 import { Logger } from '../../shared/utils/Logger';
 import { messageForUser } from '../../shared/utils/errorUtils';
+
+/** Standard nominal CAN bitrates (bit/s); 500 kbit/s is listed first so it is the default pick. */
+const STANDARD_CAN_BITRATES = [500_000, 1_000_000, 800_000, 250_000, 125_000, 100_000, 50_000, 20_000, 10_000];
 
 /**
  * Command to connect to a CAN bus interface.
@@ -126,6 +129,27 @@ export class ConnectBusCommand {
         }
     }
 
+    /** Channel input-box prompt and default value tailored to the selected adapter backend. */
+    private channelPromptFor(adapterType: AdapterType): { prompt: string; value: string } {
+        switch (adapterType) {
+            case AdapterType.Virtual:
+                return {
+                    prompt: 'Channel label (optional). Virtual mode is in-process software loopback only — no physical adapter or system CAN device.',
+                    value: 'virtual-loopback',
+                };
+            case AdapterType.PCAN:
+                return {
+                    prompt: 'Enter PEAK PCAN channel (e.g. PCAN_USBBUS1). Requires the PCAN-Basic driver and candb-bridge (pip install candb-bridge).',
+                    value: 'PCAN_USBBUS1',
+                };
+            default:
+                return {
+                    prompt: 'Enter SocketCAN interface name (e.g. can0 or vcan0).',
+                    value: 'can0',
+                };
+        }
+    }
+
     async execute(): Promise<void> {
         const adapterTypes = AdapterFactory.getSupportedTypes();
 
@@ -139,19 +163,32 @@ export class ConnectBusCommand {
         }
 
         const isVirtual = selected.adapterType === AdapterType.Virtual;
+        const channelPrompt = this.channelPromptFor(selected.adapterType);
         const channelName = await vscode.window.showInputBox({
-            prompt: isVirtual
-                ? 'Channel label (optional). Virtual mode is in-process software loopback only — no physical adapter or system CAN device.'
-                : 'Enter SocketCAN interface name (e.g. can0 or vcan0).',
-            value: isVirtual ? 'virtual-loopback' : 'can0',
+            prompt: channelPrompt.prompt,
+            value: channelPrompt.value,
         });
 
         if (!channelName) {
             return;
         }
 
+        let bitrate = DEFAULT_BITRATE;
         let dataBitrate: number | undefined;
         if (!isVirtual) {
+            const bitratePick = await vscode.window.showQuickPick(
+                STANDARD_CAN_BITRATES.map((b) => ({
+                    label: `${b / 1000} kbit/s`,
+                    description: b === DEFAULT_BITRATE ? 'Default' : undefined,
+                    bitrate: b,
+                })),
+                { placeHolder: 'Select CAN bus bitrate (nominal)' },
+            );
+            if (!bitratePick) {
+                return;
+            }
+            bitrate = bitratePick.bitrate;
+
             const dataBitrateStr = await vscode.window.showInputBox({
                 prompt: 'CAN FD data bitrate in bps (leave empty for classic CAN / no BRS)',
                 placeHolder: '2000000',
@@ -168,8 +205,8 @@ export class ConnectBusCommand {
         if (existing) {
             const targetVirtual = selected.adapterType === AdapterType.Virtual;
             const existingVirtual = existing instanceof VirtualCanAdapter;
-            const existingHw = existing instanceof SocketCanAdapter;
-            const targetHw = selected.adapterType === AdapterType.SocketCAN;
+            const existingHw = isHardwareAdapter(existing);
+            const targetHw = !targetVirtual;
             if ((existingVirtual && targetHw) || (existingHw && targetVirtual)) {
                 const r = await vscode.window.showWarningMessage(
                     existingVirtual
@@ -190,7 +227,7 @@ export class ConnectBusCommand {
             const channel = new CanChannel({
                 name: channelName,
                 adapterType: selected.adapterType,
-                bitrate: DEFAULT_BITRATE,
+                bitrate,
                 dataBitrate,
             });
             await this.connectAdapter(newAdapter, channel, { silentToast: false });

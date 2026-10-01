@@ -5,6 +5,9 @@ import { ByteOrder } from '../../../src/core/enums/ByteOrder';
 import {
     analyzeMessageLayout,
     getSignalLsbMsbPhysicalBits,
+    messageForMux,
+    multiplexorValues,
+    signalActiveForMux,
     signalPhysicalBits,
     type OccupancySignal,
 } from '../../../src/core/layout/bitOccupancy';
@@ -18,8 +21,9 @@ function occ(
     startBit: number,
     bitLength: number,
     byteOrder: OccupancySignal['byteOrder'],
+    multiplex: OccupancySignal['multiplex'] = 'none',
 ): OccupancySignal {
-    return { name, startBit, bitLength, byteOrder };
+    return { name, startBit, bitLength, byteOrder, multiplex };
 }
 
 function webviewByteOrder(order: ByteOrder): OccupancySignal['byteOrder'] {
@@ -173,5 +177,55 @@ suite('signalPhysicalBits / analyzeMessageLayout', () => {
             ),
         );
         assert.ok(analysis.cells.every((c) => c.sigIndices.length === 0));
+    });
+});
+
+suite('multiplex layout helpers', () => {
+    /** Selector + two mux groups (0 and 1) plus a shared non-multiplexed signal. */
+    const muxMessage = {
+        dlc: 8,
+        signals: [
+            occ('Selector', 0, 8, 'little_endian', 'multiplexor'),
+            occ('Shared', 8, 8, 'little_endian', 'none'),
+            occ('Group0A', 16, 8, 'little_endian', 0),
+            occ('Group0B', 24, 8, 'little_endian', 0),
+            occ('Group1A', 16, 8, 'little_endian', 1),
+        ],
+    };
+
+    test('multiplexorValues returns distinct selector values ascending', () => {
+        assert.deepStrictEqual(multiplexorValues(muxMessage), [0, 1]);
+    });
+
+    test('multiplexorValues is empty for a non-multiplexed message', () => {
+        assert.deepStrictEqual(
+            multiplexorValues({ dlc: 1, signals: [occ('Plain', 0, 8, 'little_endian')] }),
+            [],
+        );
+    });
+
+    test('signalActiveForMux keeps shared/multiplexor signals and matching group only', () => {
+        assert.strictEqual(signalActiveForMux({ multiplex: 'none' }, 0), true);
+        assert.strictEqual(signalActiveForMux({ multiplex: 'multiplexor' }, 0), true);
+        assert.strictEqual(signalActiveForMux({ multiplex: 0 }, 0), true);
+        assert.strictEqual(signalActiveForMux({ multiplex: 1 }, 0), false);
+    });
+
+    test('signalActiveForMux with null value shows every signal', () => {
+        assert.strictEqual(signalActiveForMux({ multiplex: 0 }, null), true);
+        assert.strictEqual(signalActiveForMux({ multiplex: 1 }, null), true);
+    });
+
+    test('messageForMux filters to the selected group plus shared/multiplexor signals', () => {
+        const filtered = messageForMux(muxMessage, 0);
+        assert.deepStrictEqual(
+            filtered.signals.map((s) => s.name),
+            ['Selector', 'Shared', 'Group0A', 'Group0B'],
+        );
+        assert.strictEqual(filtered.dlc, muxMessage.dlc);
+    });
+
+    test('messageForMux returns the original message when value is null', () => {
+        assert.strictEqual(messageForMux(muxMessage, null), muxMessage);
     });
 });

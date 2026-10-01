@@ -12,6 +12,7 @@ import { DiagnosticSeverity } from '../../../../src/core/types';
 import type { DiagnosticItem } from '../../../../src/core/types';
 import { ObjectType } from '../../../../src/core/enums/ObjectType';
 import { AttributeValueType } from '../../../../src/core/enums/AttributeValueType';
+import { MultiplexIndicator } from '../../../../src/core/enums/MultiplexIndicator';
 
 /** Minimal in-memory repository stub. */
 function makeRepository(initial?: CanDatabase): ICanDatabaseRepository {
@@ -286,6 +287,83 @@ suite('CanDatabaseService', () => {
       assert.strictEqual(db.findMessageById(0x100)!.findSignalRefByName('S1')!.startBit, 4);
       assert.strictEqual(db.findMessageById(0x200)!.findSignalRefByName('S1')!.startBit, 4);
       assert.strictEqual(db.findMessageById(0x100)!.findSignalRefByName('S1')!.bitLength, 16);
+    });
+
+    test('updateSignal writes multiplex onto the per-message ref, not the shared pool signal', async () => {
+      await service.load('/fake/path.dbc');
+      const uri = vscode.Uri.file('/fake/path.dbc').toString();
+      service.addPoolSignal(uri, {
+        name: 'Mux1',
+        startBit: 0,
+        bitLength: 8,
+        byteOrder: 'little_endian',
+        isSigned: false,
+        factor: 1,
+        offset: 0,
+        minimum: 0,
+        maximum: 255,
+        unit: '',
+        receivers: [],
+        valueType: 'integer',
+        multiplex: 'none',
+        comment: '',
+        valueDescriptions: {},
+        valueTableName: '',
+      });
+      service.addMessage(new Message({ id: 0x100, name: 'M1', dlc: 8 }));
+      service.addMessage(new Message({ id: 0x200, name: 'M2', dlc: 8 }));
+      service.linkSignalToMessage(uri, 0x100, 'Mux1');
+      service.linkSignalToMessage(uri, 0x200, 'Mux1');
+
+      service.updateSignal(uri, 0x100, 'Mux1', { multiplex: 'multiplexor' });
+
+      const db = service.getDatabase()!;
+      assert.strictEqual(
+        db.findMessageById(0x100)!.findSignalRefByName('Mux1')!.multiplexIndicator,
+        MultiplexIndicator.Multiplexor,
+      );
+      // Sibling message that links the same pool signal must be unaffected.
+      assert.strictEqual(
+        db.findMessageById(0x200)!.findSignalRefByName('Mux1')!.multiplexIndicator ??
+          MultiplexIndicator.None,
+        MultiplexIndicator.None,
+      );
+      // The shared pool signal never becomes the multiplexor.
+      assert.strictEqual(
+        db.findPoolSignalByName('Mux1')!.multiplexIndicator,
+        MultiplexIndicator.None,
+      );
+    });
+
+    test('updateSignal sets multiplexed value on the ref only', async () => {
+      await service.load('/fake/path.dbc');
+      const uri = vscode.Uri.file('/fake/path.dbc').toString();
+      service.addPoolSignal(uri, {
+        name: 'Data',
+        startBit: 0,
+        bitLength: 8,
+        byteOrder: 'little_endian',
+        isSigned: false,
+        factor: 1,
+        offset: 0,
+        minimum: 0,
+        maximum: 255,
+        unit: '',
+        receivers: [],
+        valueType: 'integer',
+        multiplex: 'none',
+        comment: '',
+        valueDescriptions: {},
+        valueTableName: '',
+      });
+      service.addMessage(new Message({ id: 0x100, name: 'M1', dlc: 8 }));
+      service.linkSignalToMessage(uri, 0x100, 'Data');
+
+      service.updateSignal(uri, 0x100, 'Data', { multiplex: 2 });
+
+      const ref = service.getDatabase()!.findMessageById(0x100)!.findSignalRefByName('Data')!;
+      assert.strictEqual(ref.multiplexIndicator, MultiplexIndicator.MultiplexedSignal);
+      assert.strictEqual(ref.multiplexValue, 2);
     });
 
     test('linkSignalToMessage accepts optional startBit for frame placement', async () => {

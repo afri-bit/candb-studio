@@ -2,6 +2,7 @@ import type { CanDatabase } from './CanDatabase';
 import type { MessageSignalRef } from './MessageSignalRef';
 import { Signal } from './Signal';
 import { mergeEffectiveValueDescriptions } from './valueDescriptionMerge';
+import { formatMessageId } from '../bus/canId';
 
 /**
  * A CAN message definition.
@@ -11,6 +12,11 @@ import { mergeEffectiveValueDescriptions } from './valueDescriptionMerge';
  * in the database {@link CanDatabase.signalPool} (placement per frame only).
  */
 export class Message {
+    /**
+     * Raw CAN arbitration id. Extended (29-bit) frames carry the 0x80000000 marker
+     * bit in this value; standard (11-bit) frames do not. Use {@link arbitrationId}
+     * for the marker-free identifier and {@link isExtended} to test the format.
+     */
     public id: number;
     public name: string;
     public dlc: number;
@@ -87,8 +93,8 @@ export class Message {
                 receivingNodes: [...def.receivingNodes],
                 valueDescriptions: merged,
                 valueTableName: def.valueTableName,
-                multiplexIndicator: def.multiplexIndicator,
-                multiplexValue: def.multiplexValue,
+                multiplexIndicator: ref.multiplexIndicator,
+                multiplexValue: ref.multiplexValue,
                 comment: def.comment,
             });
         });
@@ -119,8 +125,8 @@ export class Message {
             receivingNodes: [...def.receivingNodes],
             valueDescriptions: merged,
             valueTableName: def.valueTableName,
-            multiplexIndicator: def.multiplexIndicator,
-            multiplexValue: def.multiplexValue,
+            multiplexIndicator: ref.multiplexIndicator,
+            multiplexValue: ref.multiplexValue,
             comment: def.comment,
         });
     }
@@ -135,8 +141,21 @@ export class Message {
         return this.getResolvedSignals(pool, db).some((s) => s.isMultiplexor);
     }
 
-    /** Format the message ID as a hex string (e.g. "0x1A3"). */
+    /** True if this message uses a 29-bit extended CAN identifier (0x80000000 marker set). */
+    get isExtended(): boolean {
+        return (this.id & 0x80000000) !== 0;
+    }
+
+    /** Marker-free CAN arbitration id (the 0x80000000 extended bit removed). */
+    get arbitrationId(): number {
+        return this.id & 0x7fffffff;
+    }
+
+    /**
+     * Display form of the id: marker-free hex (zero-padded to 3 digits) with an `x`
+     * suffix for extended frames (e.g. standard `0x064`, extended `0x064x`).
+     */
     get idHex(): string {
-        return `0x${this.id.toString(16).toUpperCase()}`;
+        return formatMessageId(this.id);
     }
 }

@@ -577,17 +577,22 @@ export class DbcParser implements ICanDatabaseParser {
             if (!sigLine.startsWith('SG_ ')) {
                 break;
             }
-            const signal = this.parseSignal(sigLine);
-            if (signal) {
+            const parsed = this.parseSignal(sigLine);
+            if (parsed) {
+                const { signal, multiplexIndicator, multiplexValue } = parsed;
                 try {
                     if (!database.findPoolSignalByName(signal.name)) {
                         database.addPoolSignal(signal);
                     }
+                    // Multiplexing is per frame (SG_ M / mN), so it lives on the ref,
+                    // not the shared pool signal.
                     message.addSignalRef({
                         signalName: signal.name,
                         startBit: signal.startBit,
                         bitLength: signal.bitLength,
                         byteOrder: signal.byteOrder,
+                        multiplexIndicator,
+                        multiplexValue,
                     });
                 } catch {
                     // Duplicate link in same message or pool conflict, skip
@@ -605,7 +610,11 @@ export class DbcParser implements ICanDatabaseParser {
         return j - 1;
     }
 
-    private parseSignal(line: string): Signal | null {
+    private parseSignal(line: string): {
+        signal: Signal;
+        multiplexIndicator: MultiplexIndicator;
+        multiplexValue?: number;
+    } | null {
         // DBC signal format:
         // SG_ name [mux] : startBit|bitLength@byteOrder(+|-) (factor,offset) [min|max] "unit" receivers
         // The optional mux token is one of: M (multiplexor), m<N> (multiplexed on value N)
@@ -626,7 +635,7 @@ export class DbcParser implements ICanDatabaseParser {
             multiplexValue = parseInt(muxToken.slice(1), 10);
         }
 
-        return new Signal({
+        const signal = new Signal({
             name: match[1],
             startBit: parseInt(match[3], 10),
             bitLength: parseInt(match[4], 10),
@@ -643,8 +652,7 @@ export class DbcParser implements ICanDatabaseParser {
                       .map((s: string) => s.trim())
                       .filter(Boolean)
                 : [],
-            multiplexIndicator,
-            multiplexValue,
         });
+        return { signal, multiplexIndicator, multiplexValue };
     }
 }

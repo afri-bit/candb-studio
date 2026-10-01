@@ -136,6 +136,16 @@ suite('Message', () => {
       assert.strictEqual(msg.idHex, '0x1A3');
     });
 
+    test('idHex zero-pads short ids to three digits (matches formatMessageId)', () => {
+      assert.strictEqual(new Message({ id: 0x64, name: 'Msg', dlc: 8 }).idHex, '0x064');
+      assert.strictEqual(new Message({ id: 0, name: 'Msg', dlc: 8 }).idHex, '0x000');
+    });
+
+    test('idHex marks extended frames with an x suffix', () => {
+      const msg = new Message({ id: (0x64 | 0x80000000) >>> 0, name: 'Msg', dlc: 8 });
+      assert.strictEqual(msg.idHex, '0x064x');
+    });
+
     test('isMultiplexed is false when no multiplexor signal exists', () => {
       const pool = [makeSignal('Plain')];
       const msg = new Message({ id: 1, name: 'Msg', dlc: 8 });
@@ -154,7 +164,6 @@ suite('Message', () => {
         startBit: 0,
         bitLength: 4,
         byteOrder: ByteOrder.LittleEndian,
-        multiplexIndicator: MultiplexIndicator.Multiplexor,
       });
       const pool = [muxSig];
       const msg = new Message({ id: 1, name: 'Msg', dlc: 8 });
@@ -163,6 +172,7 @@ suite('Message', () => {
         startBit: 0,
         bitLength: 4,
         byteOrder: ByteOrder.LittleEndian,
+        multiplexIndicator: MultiplexIndicator.Multiplexor,
       });
       assert.strictEqual(msg.isMultiplexed(pool, emptyDb()), true);
     });

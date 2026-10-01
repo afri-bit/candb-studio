@@ -24,3 +24,9 @@ test/**/*.js
 coverage
 
 .DS_Store
+bridge/candb_bridge.egg-info/dependency_links.txt
+bridge/candb_bridge.egg-info/entry_points.txt
+bridge/candb_bridge.egg-info/PKG-INFO
+bridge/candb_bridge.egg-info/requires.txt
+bridge/candb_bridge.egg-info/SOURCES.txt
+bridge/candb_bridge.egg-info/top_level.txt

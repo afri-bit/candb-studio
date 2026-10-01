@@ -109,14 +109,16 @@ function assertSignalMatchesGolden(
     assert.strictEqual(sig!.offset, gSig.offset, `${gSig.name}.offset`);
     assert.strictEqual(sig!.unit, gSig.unit, `${gSig.name}.unit`);
 
-    // Multiplexer
+    // Multiplexer — stored per frame on the message-signal ref, not the shared pool signal.
+    const resolved = resolveMessageId(db, msgId)?.findSignalByName(gSig.name, db.signalPool, db);
+    assert.ok(resolved, `signal "${gSig.name}" not resolved on message ${msgId}`);
     assert.strictEqual(
-        sig!.multiplexIndicator === MultiplexIndicator.Multiplexor,
+        resolved!.multiplexIndicator === MultiplexIndicator.Multiplexor,
         gSig.is_multiplexer,
         `${gSig.name}.isMultiplexer`,
     );
     assert.strictEqual(
-        sig!.multiplexIndicator === MultiplexIndicator.MultiplexedSignal,
+        resolved!.multiplexIndicator === MultiplexIndicator.MultiplexedSignal,
         gSig.is_multiplexed,
         `${gSig.name}.isMultiplexed`,
     );
@@ -224,8 +226,10 @@ suite('DbcCrossValidation — multi_message.dbc', () => {
 suite('DbcCrossValidation — multiplexed.dbc', () => {
     goldenTest('multiplexed', 'multiplexor signal identified correctly', (golden, db) => {
         for (const gMsg of golden.messages) {
+            const msg = resolveMessageId(db, gMsg.id);
+            assert.ok(msg, `message id=${gMsg.id} not found`);
             for (const gSig of gMsg.signals) {
-                const sig = db.findPoolSignalByName(gSig.name);
+                const sig = msg!.findSignalByName(gSig.name, db.signalPool, db);
                 assert.ok(sig, `signal ${gSig.name} not found`);
                 assert.strictEqual(
                     sig!.multiplexIndicator === MultiplexIndicator.Multiplexor,
