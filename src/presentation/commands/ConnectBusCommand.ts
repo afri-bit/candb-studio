@@ -12,6 +12,9 @@ import type { EventBus } from '../../shared/events/EventBus';
 import { Logger } from '../../shared/utils/Logger';
 import { messageForUser } from '../../shared/utils/errorUtils';
 
+/** Standard nominal CAN bitrates (bit/s); 500 kbit/s is listed first so it is the default pick. */
+const STANDARD_CAN_BITRATES = [500_000, 1_000_000, 800_000, 250_000, 125_000, 100_000, 50_000, 20_000, 10_000];
+
 /**
  * Command to connect to a CAN bus interface.
  * Prompts the user to choose an adapter type and channel name.
@@ -170,8 +173,22 @@ export class ConnectBusCommand {
             return;
         }
 
+        let bitrate = DEFAULT_BITRATE;
         let dataBitrate: number | undefined;
         if (!isVirtual) {
+            const bitratePick = await vscode.window.showQuickPick(
+                STANDARD_CAN_BITRATES.map((b) => ({
+                    label: `${b / 1000} kbit/s`,
+                    description: b === DEFAULT_BITRATE ? 'Default' : undefined,
+                    bitrate: b,
+                })),
+                { placeHolder: 'Select CAN bus bitrate (nominal)' },
+            );
+            if (!bitratePick) {
+                return;
+            }
+            bitrate = bitratePick.bitrate;
+
             const dataBitrateStr = await vscode.window.showInputBox({
                 prompt: 'CAN FD data bitrate in bps (leave empty for classic CAN / no BRS)',
                 placeHolder: '2000000',
@@ -210,7 +227,7 @@ export class ConnectBusCommand {
             const channel = new CanChannel({
                 name: channelName,
                 adapterType: selected.adapterType,
-                bitrate: DEFAULT_BITRATE,
+                bitrate,
                 dataBitrate,
             });
             await this.connectAdapter(newAdapter, channel, { silentToast: false });

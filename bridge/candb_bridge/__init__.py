@@ -133,6 +133,9 @@ class Bridge:
         channel = params.get("channel")
         bitrate = params.get("bitrate")
         fd_bitrate = params.get("fd_bitrate")
+        # Stop any existing bus/reader first; a second connect without an intervening
+        # disconnect would otherwise leave an orphaned reader thread and double frames.
+        self._teardown_bus()
         self._notify("state", {"status": "connecting"})
         try:
             import can
@@ -196,6 +199,13 @@ class Bridge:
                 self._notify("state", {"status": "error", "message": str(exc)})
                 break
             if msg is None:
+                continue
+            # python-can returns controller-generated error frames (bus-off, missing
+            # ACK, wrong bitrate, single-node bus) and remote (RTR) frames alongside
+            # real data. Some backends emit error frames continuously while the bus is
+            # unhealthy, which would flood the monitor with phantom repeated messages
+            # even after real traffic has stopped. Neither is data traffic — skip them.
+            if getattr(msg, "is_error_frame", False) or getattr(msg, "is_remote_frame", False):
                 continue
             self._notify(
                 "frame",
