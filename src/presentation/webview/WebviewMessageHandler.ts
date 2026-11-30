@@ -16,6 +16,7 @@ import { TransmitTask } from '../../core/models/bus/TransmitTask';
 import type { CanDatabase } from '../../core/models/database/CanDatabase';
 import { Message } from '../../core/models/database/Message';
 import { Node } from '../../core/models/database/Node';
+import { CansubAdapter } from '../../infrastructure/adapters/CansubAdapter';
 import { SocketCanAdapter } from '../../infrastructure/adapters/SocketCanAdapter';
 import { VirtualCanAdapter } from '../../infrastructure/adapters/VirtualCanAdapter';
 import type { ConnectBusCommand } from '../commands/ConnectBusCommand';
@@ -155,6 +156,9 @@ export class WebviewMessageHandler {
         }
         if (a instanceof SocketCanAdapter) {
             return AdapterType.SocketCAN;
+        }
+        if (a instanceof CansubAdapter) {
+            return AdapterType.CANsub;
         }
         return undefined;
     }
@@ -596,7 +600,10 @@ export class WebviewMessageHandler {
 
             case 'virtualBus.start': {
                 const cur = this.connectBusCommand?.getAdapter();
-                if (cur instanceof SocketCanAdapter && cur.state === CanBusState.Connected) {
+                if (
+                    (cur instanceof SocketCanAdapter || cur instanceof CansubAdapter) &&
+                    cur.state === CanBusState.Connected
+                ) {
                     this.postSignalLabError(
                         'Disconnect hardware (status bar → Disconnect) before starting virtual simulation.',
                         'HARDWARE_ACTIVE',
