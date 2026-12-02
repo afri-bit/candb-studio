@@ -26,12 +26,16 @@ class FakeChannel extends EventEmitter {
     }
 }
 
-/** Fake `openChannel`: records the options and returns a {@link FakeChannel}, or fails with `error`. */
-function fakeOpen(error?: Error) {
+/**
+ * Fake `openChannel`: records the options and returns a {@link FakeChannel}, or fails with `error`.
+ * With `gate`, the open completes only once `gate` resolves.
+ */
+function fakeOpen(error?: Error, gate?: Promise<void>) {
     const calls: OpenOptions[] = [];
     const channels: FakeChannel[] = [];
     const open: CansubOpen = async (options) => {
         calls.push(options);
+        await gate;
         if (error) {
             throw error;
         }
@@ -63,6 +67,7 @@ suite('CansubAdapter', () => {
                 bitrate: 500_000,
                 dataBitrate: undefined,
                 txConfirm: true,
+                syncTime: false,
             },
         ]);
         await a.disconnect();
@@ -98,7 +103,8 @@ suite('CansubAdapter', () => {
         assert.strictEqual(seen.length, 1);
         assert.strictEqual(seen[0].id, 0x1abcde01);
         assert.strictEqual(seen[0].isExtended, true);
-        assert.strictEqual(seen[0].timestamp, 1_700_000_000_500);
+        // Host receive time: the device clock is not set (syncTime: false).
+        assert.ok(Math.abs(seen[0].timestamp - Date.now()) < 1000);
         assert.deepStrictEqual(Array.from(seen[0].data), [1, 2, 3, 4, 5, 6, 7, 8]);
 
         await a.send(new CanFrame({ id: 0x123, data: new Uint8Array([0xaa, 0xbb]) }));
@@ -121,10 +127,12 @@ suite('CansubAdapter', () => {
         );
         await assert.rejects(busy.connect(channel('192.168.1.165@1')), /state "running"/);
         assert.strictEqual(busy.state, CanBusState.Disconnected);
-        await assert.rejects(
-            new CansubAdapter(fakeOpen().open).connect(channel('can0')),
-            /address/,
-        );
+        for (const name of ['can0', '192.168.1.165@1@2', 'http://192.168.1.165@1']) {
+            await assert.rejects(
+                new CansubAdapter(fakeOpen().open).connect(channel(name)),
+                /Invalid CANsub channel/,
+            );
+        }
     });
 
     test('send() throws when disconnected', async () => {
@@ -134,5 +142,68 @@ suite('CansubAdapter', () => {
             ),
             /not connected/,
         );
+    });
+
+    test('FD flags and length are mapped on RX', async () => {
+        const { open, channels } = fakeOpen();
+        const a = new CansubAdapter(open);
+        await a.connect(channel('192.168.1.165@1', 2_000_000));
+        const seen: CanFrame[] = [];
+        a.onFrameReceived((f) => seen.push(f));
+        channels[0].emit('frames', [
+            {
+                arbitration_id: 0x123,
+                ide: false,
+                data: new Uint8Array(64),
+                len: 64,
+                epoch: 0,
+                is_fd: true,
+                is_brs: true,
+                is_esi: true,
+            },
+        ]);
+        assert.strictEqual(seen[0].isFd, true);
+        assert.strictEqual(seen[0].isBrs, true);
+        assert.strictEqual(seen[0].isEsi, true);
+        assert.strictEqual(seen[0].data.length, 64);
+    });
+
+    test('disconnect() while connecting closes the channel once it opens', async () => {
+        let release!: () => void;
+        const { open, channels } = fakeOpen(undefined, new Promise((r) => (release = r)));
+        const a = new CansubAdapter(open);
+        const connecting = a.connect(channel('192.168.1.165@1'));
+        assert.strictEqual(a.state, CanBusState.Connecting);
+        await a.disconnect();
+        release();
+        await assert.rejects(connecting, /CONNECT_CANCELLED/);
+        assert.ok(channels[0].closed);
+        assert.strictEqual(a.state, CanBusState.Disconnected);
+    });
+
+    test('a device-side close disconnects and reports an error', async () => {
+        const { open, channels } = fakeOpen();
+        const a = new CansubAdapter(open);
+        await a.connect(channel('192.168.1.165@1'));
+        const errors: Error[] = [];
+        a.onError((e) => errors.push(e));
+        channels[0].emit('close', { code: 1006, reason: '', byClient: false });
+        assert.strictEqual(a.state, CanBusState.Disconnected);
+        assert.strictEqual(errors.length, 1);
+        assert.match(errors[0].message, /closed by the device or network/);
+    });
+
+    test('channel errors reach onError listeners', async () => {
+        const { CansubError } = await import('@csselectronics/node-client');
+        const { open, channels } = fakeOpen();
+        const a = new CansubAdapter(open);
+        await a.connect(channel('192.168.1.165@1'));
+        const errors: Error[] = [];
+        a.onError((e) => errors.push(e));
+        const err = new CansubError('SOCKET', 'connection lost');
+        channels[0].emit('error', err);
+        channels[0].emit('close', { code: 1006, reason: '', byClient: false });
+        assert.deepStrictEqual(errors, [err]);
+        assert.strictEqual(a.state, CanBusState.Disconnected);
     });
 });
