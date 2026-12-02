@@ -167,6 +167,7 @@
     "test:integration": "npm run compile && npm run compile-tests && cross-env VSCODE_TEST_FILES=out/test/integration/**/*.test.js vscode-test"
   },
   "devDependencies": {
+    "@csselectronics/node-client": "^0.2.0",
     "@vscode/vsce": "^3.7.1",
     "@types/mocha": "^10.0.10",
     "@types/node": "22.x",

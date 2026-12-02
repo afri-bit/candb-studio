@@ -4,6 +4,12 @@ All notable changes to the **candb-studio** extension are documented in this fil
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- CANsub adapter (CSS Electronics, CAN and CAN FD via USB / Ethernet): channel `<address>@<channel>`, e.g. `192.168.1.165@1`.
+
 ## [0.3.0] - 2026-09-08
 
 ### Fixed

@@ -178,7 +178,7 @@ The screenshots below follow the **Monitor → Transmit → Charts** layout desc
 Adapter support is **pluggable in code** but **hardware-specific** in practice: install vendor drivers, use a supported channel name, and verify on your machine before relying on it in production.
 
 > [!NOTE]  
-> **Bus (0.1.0):** The connect flow lists **SocketCAN** and **virtual**. **Virtual (software) loopback** works end-to-end (monitor / transmit / charts). **SocketCAN** appears in the UI but the **backend is not implemented yet**—real interfaces such as `can0` will not connect until that ships. **Other adapter families** (PCAN, Vector, SLCAN, USB‑CAN, …) are **not available yet**—see **Upcoming features** (*Multi CAN adapter support*).
+> **Bus (0.1.0):** The connect flow lists **SocketCAN**, **CANsub** and **virtual**. **Virtual (software) loopback** works end-to-end (monitor / transmit / charts). **CANsub** (CSS Electronics, USB / Ethernet, no driver needed) takes `<address>@<channel>` as the channel, e.g. `192.168.1.165@1`. **SocketCAN** appears in the UI but the **backend is not implemented yet**—real interfaces such as `can0` will not connect until that ships. **Other adapter families** (PCAN, Vector, SLCAN, USB‑CAN, …) are **not available yet**—see **Upcoming features** (*Multi CAN adapter support*).
 >
 > **DBC decode/encode:** Intel (little-endian) layout is covered by tests. **Motorola (big-endian)** is still a **stub**—do not rely on correct physical values for Motorola signals in this release.
 
