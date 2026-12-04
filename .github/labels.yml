@@ -46,11 +46,11 @@
 
 - name: needs-spec
   color: "0052cc"
-  description: Feature needs a Speckit folder under specs/
+  description: Feature needs an OpenSpec change under openspec/changes/
 
 - name: agent-ready
   color: "0e8a16"
-  description: Issue body is a complete brief for Cursor
+  description: Issue body is a complete brief for an agent
 
 - name: "area:editor"
   color: "c5def5"
@@ -82,4 +82,4 @@
 
 - name: "area:workflow"
   color: "c5def5"
-  description: Repo process, Speckit, ADRs, GitHub templates
+  description: Repo process, OpenSpec, agents, ADRs, GitHub templates

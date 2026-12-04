@@ -58,17 +58,15 @@ Issue forms already apply `bug`, `enhancement`, `documentation`, or `adr`. Add `
 | `.github/PULL_REQUEST_TEMPLATE.md` | PR checklist |
 | `.github/DISCUSSION_TEMPLATE/*.yml` | Ideas, Q&A, RFC |
 
-Blank issues stay allowed so a quick note is still possible; prefer a form so Cursor gets structured fields.
+Blank issues stay allowed so a quick note is still possible; prefer a form so agents get structured fields.
 
-## 5. Cursor Cloud Agents (optional)
+## 5. Claude Code (local or cloud sessions)
 
-If you use **Cursor Cloud Agents** on this repo:
+1. Install [Claude Code](https://code.claude.com/docs) and the OpenSpec CLI (`npm install -g @fission-ai/openspec`); for cloud sessions connect the GitHub app for `afri-bit/candb-studio`.
+2. On an `agent-ready` issue, start a session with the **issue URL** (or paste the body) and run `/from-issue <n>`; for larger work run `/orchestrate <n>`.
+3. The agent follows [CLAUDE.md](../../CLAUDE.md), [README.md](README.md) and the rules in `.claude/`.
 
-1. Connect the GitHub app / Cloud Agent integration for `afri-bit/candb-studio`.
-2. On an `agent-ready` issue, start an agent with the **issue URL** (or paste the issue body).
-3. The agent should follow [README.md](README.md) and `/from-issue`.
-
-Local Cursor is enough: clone the repo, open the issue in the browser, run `/from-issue <n>`.
+Personal overrides go in `.claude/settings.local.json` and `CLAUDE.local.md` (both git-ignored).
 
 ## 6. Sanity check
 

@@ -31,13 +31,13 @@ CODE_OF_CONDUCT.md
 CONTRIBUTING.md
 .vscode-test.mjs
 
-.cursor/**
-.specify/**
+.claude/**
+openspec/**
 coverage/**
 out/**
 .github/**
-specs/**
 AGENTS.md
+CLAUDE.md
 eslint.config.mjs
 tsconfig.test.json
 webview-ui/**

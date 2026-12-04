@@ -7,6 +7,10 @@ build/
 *.log
 .idea/
 
+# Claude Code local-only files
+.claude/settings.local.json
+CLAUDE.local.md
+
 out
 dist
 node_modules

@@ -1,0 +1,52 @@
+schema: spec-driven
+
+# Constraints an agent cannot infer by reading the code. Discoverable facts
+# (commands, file map, layers) live in CLAUDE.md, not here.
+context: |
+  CANdb Studio is a VS Code extension for CAN / CAN FD databases (.dbc), bus
+  monitoring, data replay and signal visualisation. The product direction is
+  AUTOMOTIVE-GRADE engineering tooling, not a hobby project: results must be
+  correct, reproducible and explainable, and must never be silently wrong.
+
+  Binding constraints for every change:
+  - The constitution (openspec/constitution.md) overrides these artifacts.
+  - Layering: src/core and DBC parsers MUST NOT import `vscode`.
+  - Data integrity: never silently drop, truncate, reinterpret or "repair"
+    user data (DBC content, frames, timestamps). Surface it explicitly.
+  - Determinism: replay and decode of the same input MUST give the same output.
+  - Traceability: every requirement must be verifiable; each scenario maps to
+    an automated test or a named manual verification.
+  - Security: DBC/BLF files and webview messages are untrusted input.
+  - Planned (not yet implemented) work is described in openspec/changes/;
+    only implemented behaviour belongs in openspec/specs/.
+
+rules:
+  proposal:
+    - 'State the user or persona and the problem first (who is blocked, doing what).'
+    - 'Always list what is out of scope, and link the GitHub issue (Fixes #n).'
+    - 'Name the automotive risk if this is wrong (data integrity, bus safety, security).'
+    - 'Keep proposals under about 400 words; link instead of repeating.'
+  specs:
+    - 'Use SHALL or MUST for normative statements; one behaviour per requirement.'
+    - 'Every requirement needs at least one WHEN/THEN scenario concrete enough to become a test (name CAN IDs, DLCs, byte values).'
+    - 'State error behaviour explicitly (what the user sees; nothing silent).'
+    - 'Use standard terms (CAN FD, BRS, ESI, DLC, Intel/Motorola) consistently.'
+  design:
+    - 'Only write design.md for cross-layer, protocol, data-format or security changes; otherwise skip it.'
+    - 'Record rejected alternatives and the safety, security and performance impact. Durable decisions also become an ADR in docs/adr/.'
+  tasks:
+    - 'Group by layer (core, application, infrastructure, presentation, webview).'
+    - 'Each task is small enough for one worker agent and ends with its test.'
+    - 'The last group is always verification: compile, lint, unit tests and docs.'
+    - 'Tag each task group with the agent that should do it, for example (agent tester).'
+
+operations:
+  apply:
+    guidance:
+      - 'Work task by task; tick the checkbox only after the test for it passes.'
+      - 'Run npm run compile, npm run lint and npm run test:unit before reporting a change as complete.'
+      - 'Behaviour changes need tests; see openspec/constitution.md principle III.'
+  archive:
+    guidance:
+      - 'Archive only after the PR is merged or the user explicitly asks.'
+      - 'Update docs/user and docs/engineering pages that the change touched.'

@@ -1,12 +1,12 @@
 name: Bug report
-description: Something is broken — this issue is the brief for humans and Cursor
+description: Something is broken — this issue is the brief for humans and agents
 title: "[Bug] "
 labels: ["bug", "needs-triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Write this so someone (or Cursor via `/from-issue`) can reproduce and fix it without extra context.
+        Write this so someone (or an agent via `/from-issue`) can reproduce and fix it without extra context.
 
   - type: textarea
     id: summary

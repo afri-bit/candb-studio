@@ -201,10 +201,12 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Features, bugs, ADRs, and discussions all live in this repository.
 
-- **GitHub + Cursor workflow:** [docs/workflow/README.md](docs/workflow/README.md)
+- **GitHub + Claude Code workflow:** [docs/workflow/README.md](docs/workflow/README.md)
 - **One-time GitHub setup:** [docs/workflow/github-setup.md](docs/workflow/github-setup.md)
 - **ADRs:** [docs/adr/README.md](docs/adr/README.md)
-- **Feature specs:** [specs/README.md](specs/README.md)
+- **Behaviour specs (OpenSpec):** [openspec/specs](openspec/specs/) - planned work in [openspec/changes](openspec/changes/)
+- **Agentic setup (agents, skills, rules):** [.claude/README.md](.claude/README.md)
+- **Automotive-grade roadmap:** [docs/quality/automotive-grade-roadmap.md](docs/quality/automotive-grade-roadmap.md)
 
 ## Code of Conduct
 
