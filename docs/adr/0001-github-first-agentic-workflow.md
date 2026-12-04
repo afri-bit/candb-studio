@@ -1,6 +1,6 @@
 # 0001. GitHub-first agentic workflow
 
-- **Status**: Accepted
+- **Status**: Accepted (tooling superseded in part by [0002](0002-claude-code-and-openspec.md): Cursor -> Claude Code, Speckit -> OpenSpec)
 - **Date**: 2026-09-03
 - **Issue**: (process; tracked in-repo)
 - **Spec**: none (process, not a product capability)

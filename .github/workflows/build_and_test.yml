@@ -40,6 +40,12 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Layering check (no vscode in domain/parsers)
+        run: npm run check:layering
+
+      - name: Validate OpenSpec specs and changes
+        run: npm run spec:validate
+
       - name: Compile (webview + extension)
         run: npm run compile
 

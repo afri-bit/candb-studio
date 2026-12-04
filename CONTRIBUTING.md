@@ -6,17 +6,20 @@ Contributions are welcome: bug reports, documentation, tests, and focused pull r
 
 | Doc | What it is |
 |-----|------------|
-| [docs/workflow/README.md](docs/workflow/README.md) | GitHub + Cursor loop (issues, specs, ADRs, PRs) |
+| [docs/workflow/README.md](docs/workflow/README.md) | GitHub + Claude Code loop (issues, OpenSpec changes, ADRs, PRs) |
 | [docs/workflow/github-setup.md](docs/workflow/github-setup.md) | One-time GitHub settings (Discussions, labels) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Extension host, services, webview, `.dbc` flow |
-| [AGENTS.md](AGENTS.md) | Map, commands, webview/serialization checklist (for agents) |
+| [CLAUDE.md](CLAUDE.md) | Map, commands, webview/serialization checklist (for agents) |
+| [.claude/README.md](.claude/README.md) | Agents, skills, rules, commands, model tiers, orchestration |
 | [docs/adr/README.md](docs/adr/README.md) | Architecture Decision Records |
-| [specs/README.md](specs/README.md) | Speckit feature specs |
-| DBC domain | [.cursor/skills/dbc-domain-and-serialization/SKILL.md](.cursor/skills/dbc-domain-and-serialization/SKILL.md) |
+| [openspec/specs](openspec/specs/) / [openspec/changes](openspec/changes/) | OpenSpec: implemented behaviour / planned changes |
+| [openspec/constitution.md](openspec/constitution.md) | Project principles and quality bar |
+| [docs/quality/automotive-grade-roadmap.md](docs/quality/automotive-grade-roadmap.md) | Path to automotive-grade |
+| DBC domain | [.claude/skills/dbc-domain-and-serialization/SKILL.md](.claude/skills/dbc-domain-and-serialization/SKILL.md) |
 
 ## GitHub first
 
-**Discussions** = ideas, questions, RFCs. **Issues** = actionable work (the issue body is the brief for humans and Cursor). **Pull requests** = the change.
+**Discussions** = ideas, questions, RFCs. **Issues** = actionable work (the issue body is the brief for humans and agents). **Pull requests** = the change.
 
 | I want to… | Open |
 |------------|------|
@@ -25,7 +28,7 @@ Contributions are welcome: bug reports, documentation, tests, and focused pull r
 | Propose a durable design choice | [ADR](https://github.com/afri-bit/candb-studio/issues/new?template=adr.yml) |
 | Fix docs | [Documentation](https://github.com/afri-bit/candb-studio/issues/new?template=documentation.yml) |
 
-Fill the form completely — especially **acceptance criteria** / **done when**. Label `agent-ready` when Cursor can implement from the issue alone.
+Fill the form completely — especially **acceptance criteria** / **done when**. Label `agent-ready` when an agent can implement from the issue alone.
 
 ### Good bug reports
 
@@ -38,22 +41,24 @@ Fill the form completely — especially **acceptance criteria** / **done when**.
 
 Changes are proposed via **PRs** against **`main`** ([GitHub Flow](https://guides.github.com/introduction/flow/index.html)). Use the PR template.
 
-1. Create a branch from `main` (or let `/from-issue` / Speckit create one).
+1. Create a branch from `main` (or let `/from-issue` create one).
 2. Keep the diff aligned with the linked issue. Match existing patterns in `src/` and `webview-ui/`.
 3. Add or update **tests** when behavior changes.
 4. Update **docs** (and an ADR if the decision is durable) when architecture or user-visible behavior changes.
 5. Run **`npm run compile`**, **`npm run lint`**, and **`npm run test:unit`** (or **`npm test`** when integration is in scope) before opening the PR.
-6. Reference the issue with `Fixes #<n>`. Link `specs/…` and `docs/adr/…` when they exist.
+6. Reference the issue with `Fixes #<n>`. Link `openspec/changes/…` and `docs/adr/…` when they exist.
 
-## Cursor / Speckit
+## Claude Code / OpenSpec
 
-If you use Cursor:
+If you use [Claude Code](https://code.claude.com/docs) (agents, skills, rules and commands are in [`.claude/`](.claude/README.md)):
 
-- `/from-issue <n>` — start from a GitHub issue
-- `/speckit.specify` → `/speckit.plan` → `/speckit.tasks` → `/speckit.implement` — features that need a spec
-- `/propose-adr` — write `docs/adr/NNNN-….md`
+- `/from-issue <n>` - start from a GitHub issue
+- `/opsx:propose` -> `/opsx:apply` -> `/opsx:archive` - features that need a spec (OpenSpec; install the CLI with `npm install -g @fission-ai/openspec`)
+- `/orchestrate <issue|change|task>` - run the planner/worker/reviewer loop with model-tiered agents
+- `/verify` - run the quality gates
+- `/propose-adr` - write `docs/adr/NNNN-….md`
 
-Constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+Constitution: [`openspec/constitution.md`](openspec/constitution.md).
 
 ## Development setup
 

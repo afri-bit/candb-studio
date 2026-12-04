@@ -10,15 +10,16 @@ Write an ADR when two or more of these are true:
 
 - The choice affects more than one layer (`src/core`, application services, webview protocol, DBC on-disk format).
 - Reversing it later would need a migration, a protocol break, or a large rewrite.
-- Contributors (including Cursor) will otherwise keep re-litigating the same question.
+- Contributors (including agents) will otherwise keep re-litigating the same question.
 
-Skip an ADR for a localized bugfix, a copy change, or a feature that already has a Speckit spec and no contested design.
+Skip an ADR for a localized bugfix, a copy change, or a feature that already has an OpenSpec change and no contested design.
 
 ## Index
 
 | ADR | Title | Status |
 |-----|-------|--------|
-| [0001](0001-github-first-agentic-workflow.md) | GitHub-first agentic workflow (issues, specs, ADRs, PRs) | Accepted |
+| [0001](0001-github-first-agentic-workflow.md) | GitHub-first agentic workflow (issues, specs, ADRs, PRs) | Accepted (tooling superseded in part by 0002) |
+| [0002](0002-claude-code-and-openspec.md) | Claude Code agentic setup and OpenSpec | Proposed |
 
 ## How to add an ADR
 
@@ -28,7 +29,7 @@ Skip an ADR for a localized bugfix, a copy change, or a feature that already has
 4. Open a PR. Status is **Proposed** until review; after merge to `main` set **Accepted** (or merge already Accepted if the issue discussion settled it).
 5. Comment on the issue with the path.
 
-In Cursor: `/propose-adr` or `/from-issue` on an ADR-labeled issue.
+In Claude Code: `/propose-adr` or `/from-issue` on an ADR-labeled issue.
 
 ## Status
 
@@ -43,5 +44,5 @@ In Cursor: `/propose-adr` or `/from-issue` on an ADR-labeled issue.
 
 - One decision per file.
 - Prefer short prose over process theater.
-- Link the GitHub issue and any `specs/NNN-…` folder.
+- Link the GitHub issue and any `openspec/changes/<name>/` folder.
 - If the decision changes layering or the webview protocol, update `docs/ARCHITECTURE.md` in the same PR when the code changes.

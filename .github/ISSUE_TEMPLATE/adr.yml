@@ -71,4 +71,4 @@ body:
     id: related
     attributes:
       label: Related issue, discussion, or spec
-      placeholder: #12, discussions/3, specs/007-multi-can-adapters/
+      placeholder: #12, discussions/3, openspec/changes/add-hardware-can-adapters/

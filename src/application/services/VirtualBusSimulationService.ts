@@ -9,7 +9,7 @@ import { validateDbcAlignedInjection } from './virtualBusInjectionValidation';
 
 export type VirtualBusSessionState = 'idle' | 'running' | 'stopped';
 
-/** v1 caps — see specs/010-virtual-can-bus-sim/research.md */
+/** v1 caps — see docs/history/speckit/010-virtual-can-bus-sim/research.md */
 export const VIRTUAL_BUS_MIN_PERIODIC_INTERVAL_MS = 10;
 export const VIRTUAL_BUS_MAX_CONCURRENT_PERIODIC = 32;
 
