@@ -4,11 +4,20 @@ All notable changes to the **candb-studio** extension are documented in this fil
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-04
 
 ### Added
 
-- CANsub adapter (CSS Electronics, CAN and CAN FD via USB / Ethernet): channel `<address>@<channel>`, e.g. `192.168.1.165@1`.
+- [#15](https://github.com/afri-bit/candb-studio/pull/15) **CANsub adapter** (CSS Electronics, CAN and CAN FD via USB / Ethernet) — the first adapter that connects to a real CAN bus. Contributed by [@MatinF](https://github.com/MatinF). Spec: [015](specs/015-cansub-adapter/spec.md).
+  - Pick `cansub` in **Connect to CAN Bus** and enter the channel as `<address>@<channel>` (channel 1–4), e.g. `192.168.1.165@1` or `97622d1f-eth.local@1`. No vendor driver is needed.
+  - Monitor, transmit and charts work as with the virtual bus; CAN FD (with BRS) is supported when a data bit rate is entered. Sent frames are echoed by the device.
+  - Connecting never sets the device clock, so PTP time synchronization stays active; received frames are timestamped with the host clock.
+  - Cancelling while connecting, or a failure after the channel opened, closes the channel so it is not left busy for other clients.
+  - Channel errors and a device- or network-side close are logged and reported; error messages keep the SDK error code (e.g. `CHANNEL_BUSY`).
+
+### Changed
+
+- The connect flow and Signal Lab now treat every non-virtual adapter as hardware: the hardware ↔ virtual switch warning and the "disconnect hardware before virtual simulation" guard apply to CANsub as well as SocketCAN.
 
 ## [0.3.0] - 2026-09-08
 

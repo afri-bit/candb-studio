@@ -107,6 +107,7 @@ Layered diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Recent Changes
 
+- 0.4.0: CANsub adapter (`src/infrastructure/adapters/CansubAdapter.ts`, [spec 015](specs/015-cansub-adapter/spec.md)).
 - GitHub-first agentic workflow: issues as agent briefs, ADRs, Speckit, PRs (`docs/workflow/`, `docs/adr/0001-…`).
 
 ## Start from a GitHub issue
@@ -142,10 +143,11 @@ DBC domain (signal pool, `VAL_`, orphans, round-trip): `.cursor/skills/dbc-domai
 | `security` | Webview trust, file access |
 | `refactoring` | Structured cleanup |
 
-## Known limitations (as of 0.2.0)
+## Known limitations (as of 0.4.0)
 
-- **SocketCAN**: appears in the UI but the backend is not implemented; only the **virtual** adapter works end-to-end.
-- Multi-adapter support (PCAN, Vector, SLCAN, etc.) is not yet available.
+- **SocketCAN**: appears in the UI but the backend is not implemented. Working adapters: **virtual** and **CANsub** (CSS Electronics, `<address>@<channel>`).
+- Other adapter families (PCAN, Vector, Kvaser, SLCAN, etc.) are not yet available ([spec 007](specs/007-multi-can-adapters/spec.md) is still a draft).
+- The connect flow uses a fixed arbitration bit rate (500 kbit/s); only the CAN FD data bit rate is prompted.
 
 <!-- MANUAL ADDITIONS START -->
 Workflow details: [docs/workflow/README.md](docs/workflow/README.md).  

@@ -2,7 +2,7 @@
 
 **Feature Branch**: `014-signal-layout-and-val-display`  
 **Created**: 2026-09-09  
-**Status**: Implemented (0.3.0, unreleased)  
+**Status**: Implemented (0.3.0)  
 **Input**: Retrospective from [CHANGELOG 0.3.0](../../CHANGELOG.md) and contributor PR [#10](https://github.com/afri-bit/candb-studio/pull/10) (issues [#6](https://github.com/afri-bit/candb-studio/issues/6), [#8](https://github.com/afri-bit/candb-studio/issues/8), [#9](https://github.com/afri-bit/candb-studio/issues/9), [#11](https://github.com/afri-bit/candb-studio/issues/11)). Shipped without a spec; this document records the as-built behavior.
 
 **Sequence**: **Specification 014** — incremental correctness of the [visual editor](../004-can-database-visual-editor/spec.md) (message **Layout** grid and signal **Value descriptions**). Motorola **codec** packing already landed in 0.2.0; this spec is the **editor visualization** and **VAL_ presentation** that must match that convention and the DBC on disk.
@@ -120,4 +120,4 @@ The engineer opens a DBC that already has `VAL_` (and/or a named `VAL_TABLE_` re
 | [#11](https://github.com/afri-bit/candb-studio/issues/11) | Grid bit order vs header |
 | [#9](https://github.com/afri-bit/candb-studio/issues/9) | `VAL_` not shown after load/save |
 | [PR #10](https://github.com/afri-bit/candb-studio/pull/10) | Implementation (`feature/big-endian-layout-fix`) |
-| CHANGELOG `[0.3.0]` | Release notes (unreleased; `package.json` may still be 0.2.0 until tag) |
+| CHANGELOG `[0.3.0]` | Release notes (released in 0.3.0) |

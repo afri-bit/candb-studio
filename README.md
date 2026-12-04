@@ -178,15 +178,18 @@ The screenshots below follow the **Monitor → Transmit → Charts** layout desc
 Adapter support is **pluggable in code** but **hardware-specific** in practice: install vendor drivers, use a supported channel name, and verify on your machine before relying on it in production.
 
 > [!NOTE]  
-> **Bus (0.1.0):** The connect flow lists **SocketCAN**, **CANsub** and **virtual**. **Virtual (software) loopback** works end-to-end (monitor / transmit / charts). **CANsub** (CSS Electronics, USB / Ethernet, no driver needed) takes `<address>@<channel>` as the channel, e.g. `192.168.1.165@1`. **SocketCAN** appears in the UI but the **backend is not implemented yet**—real interfaces such as `can0` will not connect until that ships. **Other adapter families** (PCAN, Vector, SLCAN, USB‑CAN, …) are **not available yet**—see **Upcoming features** (*Multi CAN adapter support*).
+> **Bus (0.4.0):** The connect flow lists **SocketCAN**, **CANsub** and **virtual**.
 >
-> **DBC decode/encode:** Intel (little-endian) layout is covered by tests. **Motorola (big-endian)** is still a **stub**—do not rely on correct physical values for Motorola signals in this release.
-
-![](https://raw.githubusercontent.com/afri-bit/candb-studio/main/resources/img/doc_signal_lab_07.png)
+> - **Virtual (software) loopback** works end-to-end (monitor / transmit / charts) and needs no hardware.
+> - **CANsub** (CSS Electronics, CAN and CAN FD via USB / Ethernet, no driver needed) takes `<address>@<channel>` as the channel (1–4), e.g. `192.168.1.165@1`. Enter a CAN FD data bit rate when prompted to use CAN FD with BRS; leave it empty for classic CAN. Connecting does **not** set the device clock, so PTP time synchronization stays active; frames are timestamped with the host clock. Verified by its contributor on a CANsub.2 (connect, receive, transmit, disconnect, reconnect, device-side close; classic CAN and CAN FD).
+> - **SocketCAN** appears in the UI but the **backend is not implemented yet**—real interfaces such as `can0` will not connect until that ships.
+> - **Other adapter families** (PCAN, Vector, Kvaser, SLCAN, USB‑CAN, …) are **not available yet**—see **Upcoming features** (*Multi CAN adapter support*).
+>
+> **DBC decode/encode:** Intel (little-endian) and Motorola (big-endian, Vector CANdb++ convention) layouts are supported, including CAN FD payloads.
 
 ## Upcoming Features
 
-- Multi CAN adapter support (hardware backends beyond the current SocketCAN / virtual options)
+- Multi CAN adapter support (further hardware backends beyond the current CANsub / virtual options, and the SocketCAN backend)
 - Data recording
 - `.blf` data support
 
