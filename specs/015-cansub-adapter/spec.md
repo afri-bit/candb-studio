@@ -2,8 +2,8 @@
 
 **Feature Branch**: `add-css-electronics-cansub` (contributor fork `MatinF/candb-studio`, merged to `main`)  
 **Created**: 2026-12-04  
-**Status**: Implemented (Unreleased, after 0.3.0)  
-**Input**: Retrospective from contributor PR [#15](https://github.com/afri-bit/candb-studio/pull/15) (merge commit `d70b017`; feature commit `9023d4e`, review-fix commit `5ca4cf2`) and the [CHANGELOG `[Unreleased]`](../../CHANGELOG.md) entry. No issue was filed. The PR was accepted and merged without a spec; this document records the as-built behavior and the decisions made in review.
+**Status**: Implemented (0.4.0)  
+**Input**: Retrospective from contributor PR [#15](https://github.com/afri-bit/candb-studio/pull/15) (merge commit `d70b017`; feature commit `9023d4e`, review-fix commit `5ca4cf2`) and the [CHANGELOG `[0.4.0]`](../../CHANGELOG.md) entry. No issue was filed. The PR was accepted and merged without a spec; this document records the as-built behavior and the decisions made in review.
 
 **Sequence**: **Specification 015** — extends the bus connection baseline in [Specification 005: CAN bus connection and Signal Lab](../005-can-bus-signal-lab/spec.md) with the first adapter that talks to a **real CAN bus**. It is a sibling of, not part of, [Specification 007: Multi-vendor CAN adapters](../007-multi-can-adapters/spec.md): the PR template linked 007, but CANsub is a network/USB device reached through a vendor JavaScript SDK, not through the Python bridge described in 007's `architecture.md`. 007 is unchanged by this spec.
 
@@ -172,4 +172,4 @@ A lab runs its CANsub devices with PTP time synchronization. Connecting from CAN
 | `src/presentation/webview/WebviewMessageHandler.ts` | Adapter type reporting, `virtualBus.start` guard (FR-011) |
 | `webpack.config.js`, `package.json` | SDK bundling (FR-012) |
 | `test/unit/infrastructure/adapters/CansubAdapter.test.ts` | Registered in factory; open options; FD data bit rate; RX mapping and send; busy/invalid name; send while disconnected; FD flags on RX; disconnect during connect; device-side close; error forwarding |
-| CHANGELOG `[Unreleased]` → Added | Release note |
+| CHANGELOG `[0.4.0]` → Added | Release note |
