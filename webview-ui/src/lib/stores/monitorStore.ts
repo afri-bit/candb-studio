@@ -84,42 +84,42 @@ function createMonitorStore() {
   return {
     subscribe,
 
-    addFrame(frame: DecodedFrameDescriptor) {
+    /** Append a batch in one store update: one buffer copy and one set of subscriber runs per batch. */
+    addFrames(batch: DecodedFrameDescriptor[]) {
+      if (batch.length === 0) {
+        return;
+      }
       update((state) => {
-        const frames = [...state.frames, frame];
+        const frames = state.frames.concat(batch);
         if (frames.length > MAX_FRAME_BUFFER) {
           frames.splice(0, frames.length - MAX_FRAME_BUFFER);
         }
 
-        const id = frame.frame.id;
-        const liveKey = frame.direction === 'tx' ? 'liveTxByMessageId' : 'liveRxByMessageId';
-        const prev = state[liveKey][id]?.signals ?? {};
-        const signals: Record<string, LiveSignalEntry> = { ...prev };
-        for (const s of frame.signals) {
-          signals[s.signalName] = {
-            rawValue: s.rawValue,
-            physicalValue: s.physicalValue,
-            unit: s.unit,
+        const liveRx = { ...state.liveRxByMessageId };
+        const liveTx = { ...state.liveTxByMessageId };
+        for (const frame of batch) {
+          const live = frame.direction === 'tx' ? liveTx : liveRx;
+          const id = frame.frame.id;
+          const signals: Record<string, LiveSignalEntry> = { ...live[id]?.signals };
+          for (const s of frame.signals) {
+            signals[s.signalName] = {
+              rawValue: s.rawValue,
+              physicalValue: s.physicalValue,
+              unit: s.unit,
+            };
+          }
+          live[id] = {
+            messageName: frame.messageName,
+            timestamp: frame.frame.timestamp,
+            dlc: frame.frame.dlc,
+            dataHex: dataToHex(frame.frame.data),
+            signals,
+            isExtended: frame.frame.isExtended,
+            isFd: frame.frame.isFd,
           };
         }
-        const snapshot: LiveMessageSnapshot = {
-          messageName: frame.messageName,
-          timestamp: frame.frame.timestamp,
-          dlc: frame.frame.dlc,
-          dataHex: dataToHex(frame.frame.data),
-          signals,
-          isExtended: frame.frame.isExtended,
-          isFd: frame.frame.isFd,
-        };
 
-        return {
-          ...state,
-          frames,
-          [liveKey]: {
-            ...state[liveKey],
-            [id]: snapshot,
-          },
-        };
+        return { ...state, frames, liveRxByMessageId: liveRx, liveTxByMessageId: liveTx };
       });
     },
 

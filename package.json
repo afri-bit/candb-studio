@@ -130,11 +130,6 @@
         "command": "candb-studio.stopMonitor",
         "title": "Stop CAN Monitor",
         "category": "CANdb Studio"
-      },
-      {
-        "command": "candb-studio.transmitMessage",
-        "title": "Transmit CAN Message",
-        "category": "CANdb Studio"
       }
     ],
     "configuration": {

@@ -303,23 +303,19 @@ export class WebviewMessageHandler {
             physicalValue: number;
             unit: string;
         }> = [];
-        decoded.signalValues.forEach((physicalValue, signalName) => {
-            const signal = decoded.message.findSignalByName(
-                signalName,
-                decoded.signalPool,
-                decoded.database,
-            );
+        for (const signal of decoded.signals) {
+            const physicalValue = decoded.signalValues.get(signal.name) ?? 0;
             const rawValue =
-                signal && signal.factor !== 0
+                signal.factor !== 0
                     ? Math.round(signal.physicalToRaw(physicalValue))
                     : Math.round(physicalValue);
             signals.push({
-                signalName,
+                signalName: signal.name,
                 rawValue,
                 physicalValue,
-                unit: signal?.unit ?? '',
+                unit: signal.unit,
             });
-        });
+        }
         const f = decoded.frame;
         return {
             type: 'monitor.frame',
