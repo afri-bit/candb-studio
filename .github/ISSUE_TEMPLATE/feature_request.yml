@@ -1,12 +1,12 @@
 name: Feature request
-description: New capability or improvement — this issue is the brief for humans and Cursor
+description: New capability or improvement — this issue is the brief for humans and agents
 title: "[Feature] "
 labels: ["enhancement", "needs-triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        This issue is the **source of truth**. Write it so Cursor (or a human) can specify and implement without a side chat.
+        This issue is the **source of truth**. Write it so an agent (or a human) can specify and implement without a side chat.
 
         Fuzzy ideas belong in [Discussions](https://github.com/afri-bit/candb-studio/discussions) first. Workflow: `docs/workflow/README.md`.
 
@@ -72,8 +72,8 @@ body:
   - type: dropdown
     id: spec
     attributes:
-      label: Speckit
-      description: Features that add user-visible capability should get a specs/ folder.
+      label: OpenSpec
+      description: Features that add user-visible capability should get an OpenSpec change under openspec/changes/.
       options:
         - Needs spec (label needs-spec after triage)
         - Spec already exists (link below)
@@ -85,14 +85,14 @@ body:
     id: related
     attributes:
       label: Related discussion, spec, or ADR
-      description: URLs or paths, e.g. discussions/12 or specs/006-dbc-side-by-side-compare/
+      description: URLs or paths, e.g. discussions/12 or openspec/changes/compare-dbc-side-by-side/
       placeholder: https://github.com/afri-bit/candb-studio/discussions/…
 
   - type: checkboxes
     id: agent_ready
     attributes:
       label: Ready for an agent
-      description: Check only when the fields above are complete enough to implement or run /speckit.specify.
+      description: Check only when the fields above are complete enough to implement or run /opsx:propose.
       options:
         - label: This issue is a complete brief (add label agent-ready after submit if you have triage rights)
 

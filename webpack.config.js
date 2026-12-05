@@ -20,6 +20,9 @@ const extensionConfig = {
   },
   externals: {
     vscode: 'commonjs vscode',
+    // Optional native add-ons of ws (CANsub adapter); ws falls back to JavaScript without them
+    bufferutil: 'commonjs bufferutil',
+    'utf-8-validate': 'commonjs utf-8-validate',
   },
   resolve: {
     extensions: ['.ts', '.js'],

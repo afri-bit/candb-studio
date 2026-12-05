@@ -3,7 +3,7 @@
 - **Status**: Proposed
 - **Date**: YYYY-MM-DD
 - **Issue**: https://github.com/afri-bit/candb-studio/issues/N
-- **Spec** (optional): `specs/NNN-name/`
+- **Change** (optional): `openspec/changes/<name>/`
 
 ## Context
 

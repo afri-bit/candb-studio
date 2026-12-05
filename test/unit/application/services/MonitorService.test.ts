@@ -232,5 +232,26 @@ suite('MonitorService', () => {
       assert.strictEqual(decoded, 1);
       assert.strictEqual(raw, 1);
     });
+
+    test('re-resolves signals after setDatabase on an in-place mutated database', () => {
+      const database = new CanDatabase();
+      database.signalPool.push(new Signal({ name: 'RPM', startBit: 0, bitLength: 16 }));
+      const msg = new Message({ id: 0x100, name: 'EngineStatus', dlc: 8 });
+      msg.addSignalRef({ signalName: 'RPM', startBit: 0, bitLength: 16, byteOrder: ByteOrder.LittleEndian });
+      database.addMessage(msg);
+      service.setDatabase(database);
+      service.start();
+
+      const names: string[][] = [];
+      eventBus.on('bus:messageDecoded', (p) => names.push(p.decoded.signals.map((x) => x.name)));
+      adapter.pushFrame(new CanFrame({ id: 0x100, data: new Uint8Array(8) }));
+
+      database.signalPool.push(new Signal({ name: 'Temp', startBit: 16, bitLength: 8 }));
+      msg.addSignalRef({ signalName: 'Temp', startBit: 16, bitLength: 8, byteOrder: ByteOrder.LittleEndian });
+      service.setDatabase(database); // what `database:changed` wiring does
+      adapter.pushFrame(new CanFrame({ id: 0x100, data: new Uint8Array(8) }));
+
+      assert.deepStrictEqual(names, [['RPM'], ['RPM', 'Temp']]);
+    });
   });
 });

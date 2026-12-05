@@ -11,7 +11,7 @@
 | | |
 |--|--|
 | **Display name** | CANdb Studio |
-| **Package id** | `candb-studio` (Marketplace: `publisher.candb-studio`) |
+| **Package id** | `candb-studio` (Marketplace: `afri-bit.candb-studio`) |
 | **Scope** | CAN and DBC (`.dbc`) workflows. Other buses or formats (e.g. LIN/LDF, FlexRay, ARXML) are not supported. |
 
 > [!IMPORTANT]  
@@ -28,7 +28,7 @@ The repository builds the **`candb-studio`** extension. It includes:
 - A **custom editor** (Svelte) for viewing and editing CAN databases.
 - A **CAN Database** explorer in the activity bar (**CANdb Studio** container).
 - **Syntax highlighting** and language integration for `.dbc` files.
-- **Commands** to open databases, connect to a bus, run a monitor, and transmit frames (adapter-dependent).
+- **CAN Signal Lab** and **commands** to open databases, connect to a bus, run a monitor, and transmit frames (adapter-dependent).
 
 The extension parses and serializes DBC text through a domain model (nodes, messages, a global signal pool, value tables, and attributes) so edits stay consistent with typical CANdb-style workflows.
 
@@ -86,7 +86,6 @@ Open the **Command Palette** (**View → Command Palette**). Commands are groupe
 | **Open CAN Signal Lab** / **Close CAN Signal Lab…** | Open or close the Signal Lab panel |
 | **Connect to CAN Bus** / **Disconnect from CAN Bus** | Adapter-dependent connection |
 | **Start CAN Monitor** / **Stop CAN Monitor** | Frame logging while connected |
-| **Transmit CAN Message** | Send a frame using the loaded database (when supported) |
 
 Exact behavior for bus commands depends on your adapter and drivers.
 
@@ -95,7 +94,7 @@ Exact behavior for bus commands depends on your adapter and drivers.
 | Command | Description |
 |---------|-------------|
 | `npm run compile` | Build `webview-ui` (Vite) and bundle the extension (webpack). |
-| `npm run watch` | Webpack watch; rebuild the webview when `webview-ui/` changes. |
+| `npm run watch` | Webpack watch for the extension host; rebuild the webview separately (`npm run build:webview`). |
 | `npm run lint` | ESLint on `src/`. |
 | `npm test` | Compile tests, full compile, lint, then `vscode-test`. |
 
@@ -103,7 +102,7 @@ Exact behavior for bus commands depends on your adapter and drivers.
 
 ### DBC language
 
-The extension registers the **`dbc`** language for `*.dbc` files and ships a **TextMate grammar** (`syntaxes/dbc.tmLanguage.json`) so keywords, comments, strings, and common DBC constructs get basic syntax coloring in the **text editor**.
+The extension registers the **`dbc`** language for `*.dbc` files and ships a **TextMate grammar** (`syntaxes/dbc.tmLanguage.json`) so keywords, comments, strings, and common DBC constructs get basic syntax coloring in the **text editor**. It also offers **keyword completion**, **hovers** for messages and nodes of a loaded database, and **validation diagnostics** (for example duplicate IDs or out-of-range DLC/signals) in the Problems panel.
 
 - **Activation**: Opening or focusing a `.dbc` file loads the language support.
 - **Custom editor**: For the full structured experience, use **CAN Database Editor** (see below); use **Text view** from that editor if you prefer the raw file in the default editor.
@@ -150,8 +149,8 @@ Use it when you want a compact sidebar overview without opening the full custom 
 - **Open**: Command **CANdb Studio: Open CAN Signal Lab**, status bar shortcuts where provided, or the full editor-area **CAN Signal Lab** panel.
 - **Panels**:
   - **Monitor** — Live frame list when a bus connection and monitor are active; decoding uses the loaded database when a session is attached.
-  - **Transmit** — Build and send frames from **message definitions** in the loaded `.dbc` (ID, DLC, signal layout). Requires a loaded database and a working connection path.
-  - **Charts** — Signal visualization over time (when data is available).
+  - **Transmit** — Send a **raw frame** (no database needed), or build frames from **message definitions** in the loaded `.dbc` (ID, DLC, signal layout). Requires a working connection path (hardware or virtual).
+  - **Charts** — Decoded signal visualization over time; requires a loaded database.
 
 If no database is attached for decoding, traffic may appear as **raw IDs and payloads** until you load a session / database—see in-UI hints.
 
@@ -173,20 +172,24 @@ The screenshots below follow the **Monitor → Transmit → Charts** layout desc
 
 - The **status bar** and Signal Lab UI reflect connection state.
 - **Start / Stop CAN Monitor** controls frame capture.
-- **Transmit CAN Message** sends using your adapter where supported.
+- **Transmit** (Signal Lab) sends using your adapter where supported.
 
 Adapter support is **pluggable in code** but **hardware-specific** in practice: install vendor drivers, use a supported channel name, and verify on your machine before relying on it in production.
 
 > [!NOTE]  
-> **Bus (0.1.0):** The connect flow lists **SocketCAN** and **virtual**. **Virtual (software) loopback** works end-to-end (monitor / transmit / charts). **SocketCAN** appears in the UI but the **backend is not implemented yet**—real interfaces such as `can0` will not connect until that ships. **Other adapter families** (PCAN, Vector, SLCAN, USB‑CAN, …) are **not available yet**—see **Upcoming features** (*Multi CAN adapter support*).
+> **Bus (0.4.0):** The connect flow lists **SocketCAN**, **CANsub** and **virtual**.
 >
-> **DBC decode/encode:** Intel (little-endian) layout is covered by tests. **Motorola (big-endian)** is still a **stub**—do not rely on correct physical values for Motorola signals in this release.
-
-![](https://raw.githubusercontent.com/afri-bit/candb-studio/main/resources/img/doc_signal_lab_07.png)
+> - **Virtual (software) loopback** works end-to-end (monitor / transmit / charts, plus **Start virtual simulation** in Signal Lab) and needs no hardware.
+> - **CANsub** (CSS Electronics, CAN and CAN FD via USB / Ethernet, no driver needed) takes `<address>@<channel>` as the channel (1–4), e.g. `192.168.1.165@1`. Enter a CAN FD data bit rate when prompted to use CAN FD with BRS; leave it empty for classic CAN. Connecting does **not** set the device clock, so PTP time synchronization stays active; frames are timestamped with the host clock. Verified by its contributor on a CANsub.2 (connect, receive, transmit, disconnect, reconnect, device-side close; classic CAN and CAN FD).
+> - **SocketCAN** appears in the UI but the **backend is not implemented yet**—real interfaces such as `can0` will not connect until that ships.
+> - **Other adapter families** (PCAN, Vector, Kvaser, SLCAN, USB‑CAN, …) are **not available yet**—see **Upcoming features** (*Multi CAN adapter support*).
+> - **Bit rate:** the connect flow uses a fixed **500 kbit/s** arbitration rate; only the CAN FD data rate is prompted.
+>
+> **DBC decode/encode:** Intel (little-endian) and Motorola (big-endian, Vector CANdb++ convention) layouts are supported, including CAN FD payloads.
 
 ## Upcoming Features
 
-- Multi CAN adapter support (hardware backends beyond the current SocketCAN / virtual options)
+- Multi CAN adapter support (further hardware backends beyond the current CANsub / virtual options, and the SocketCAN backend)
 - Data recording
 - `.blf` data support
 
@@ -198,10 +201,12 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Features, bugs, ADRs, and discussions all live in this repository.
 
-- **GitHub + Cursor workflow:** [docs/workflow/README.md](docs/workflow/README.md)
+- **GitHub + Claude Code workflow:** [docs/workflow/README.md](docs/workflow/README.md)
 - **One-time GitHub setup:** [docs/workflow/github-setup.md](docs/workflow/github-setup.md)
 - **ADRs:** [docs/adr/README.md](docs/adr/README.md)
-- **Feature specs:** [specs/README.md](specs/README.md)
+- **Behaviour specs (OpenSpec):** [openspec/specs](openspec/specs/) - planned work in [openspec/changes](openspec/changes/)
+- **Agentic setup (agents, skills, rules):** [.claude/README.md](.claude/README.md)
+- **Automotive-grade roadmap:** [docs/quality/automotive-grade-roadmap.md](docs/quality/automotive-grade-roadmap.md)
 
 ## Code of Conduct
 

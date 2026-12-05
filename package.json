@@ -2,7 +2,7 @@
   "name": "candb-studio",
   "displayName": "CANdb Studio",
   "description": "CAN database editor and bus connectivity tools for VS Code",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "afri-bit",
   "repository": {
     "type": "git",
@@ -130,11 +130,6 @@
         "command": "candb-studio.stopMonitor",
         "title": "Stop CAN Monitor",
         "category": "CANdb Studio"
-      },
-      {
-        "command": "candb-studio.transmitMessage",
-        "title": "Transmit CAN Message",
-        "category": "CANdb Studio"
       }
     ],
     "configuration": {
@@ -164,9 +159,12 @@
     "test": "vscode-test",
     "test:unit": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\" && npm run compile-tests && mocha --exit --ui tdd --require ./test/mocha-vscode-stub.cjs \"out/test/unit/**/*.test.js\"",
     "test:unit:parser": "npm run compile-tests && mocha --exit --ui tdd --require ./test/mocha-vscode-stub.cjs \"out/test/unit/infrastructure/parsers/**/*.test.js\"",
+    "spec:validate": "npx --yes @fission-ai/openspec@2.3.0 validate --all --strict",
+    "check:layering": "bash .claude/hooks/check-layering.sh --all",
     "test:integration": "npm run compile && npm run compile-tests && cross-env VSCODE_TEST_FILES=out/test/integration/**/*.test.js vscode-test"
   },
   "devDependencies": {
+    "@csselectronics/node-client": "^0.2.0",
     "@vscode/vsce": "^3.7.1",
     "@types/mocha": "^10.0.10",
     "@types/node": "22.x",

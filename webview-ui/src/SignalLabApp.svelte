@@ -14,7 +14,7 @@
   import RawTransmitPanel from './lib/components/bus/RawTransmitPanel.svelte';
   import TransmitPanel from './lib/components/bus/TransmitPanel.svelte';
   import SignalChartPanel from './lib/components/bus/SignalChartPanel.svelte';
-  import type { WebviewInboundMessage } from './lib/types';
+  import type { DecodedFrameDescriptor, WebviewInboundMessage } from './lib/types';
 
   const INTRO_STORAGE_KEY = 'candb-studio.signalLab.introDismissed';
 
@@ -25,6 +25,23 @@
   let activeBusUri = $state<string | null>(null);
   let showIntro = $state(false);
   let signalLabError = $state<string | null>(null);
+
+  /** Frames arrive one message each; apply them in batches so a busy bus costs one store update per tick. */
+  const FRAME_FLUSH_MS = 50;
+  let pendingFrames: DecodedFrameDescriptor[] = [];
+  let flushTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function flushFrames(): void {
+    flushTimer = undefined;
+    const batch = pendingFrames;
+    pendingFrames = [];
+    monitorStore.addFrames(batch);
+    // Charts plot decoded physical values for both Rx (bus) and Tx (loopback echo).
+    // Rx-only would leave charts empty whenever traffic is classified as transmit echo.
+    for (const frame of batch) {
+      signalChartStore.appendFromFrame(frame);
+    }
+  }
 
   function readIntroDismissed(): boolean {
     try {
@@ -113,12 +130,11 @@
           signalLabError = message.message;
           break;
         case 'monitor.frame':
-          monitorStore.addFrame(message.frame);
-          // Charts plot decoded physical values for both Rx (bus) and Tx (loopback echo).
-          // Rx-only would leave charts empty whenever traffic is classified as transmit echo.
-          signalChartStore.appendFromFrame(message.frame);
+          pendingFrames.push(message.frame);
+          flushTimer ??= setTimeout(flushFrames, FRAME_FLUSH_MS);
           break;
         case 'monitor.clear':
+          pendingFrames = [];
           monitorStore.clear();
           signalChartStore.clear();
           break;
@@ -138,7 +154,10 @@
     window.addEventListener('message', handler);
     vscode.postMessage({ type: 'database.ready' });
 
-    return () => window.removeEventListener('message', handler);
+    return () => {
+      window.removeEventListener('message', handler);
+      clearTimeout(flushTimer);
+    };
   });
 </script>
 

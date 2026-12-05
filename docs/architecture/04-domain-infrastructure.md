@@ -23,7 +23,7 @@ erDiagram
 | **DbcParser** / **DbcTokenizer** | Text → **CanDatabase** |
 | **DbcSerializer** | **CanDatabase** → DBC text |
 | **SignalDecoder** / **SignalEncoder** | Binary frame ↔ physical values using DBC layout |
-| **AdapterFactory** / **SocketCanAdapter** / **VirtualCanAdapter** | Hardware or virtual bus |
+| **AdapterFactory** / **SocketCanAdapter** / **CansubAdapter** / **VirtualCanAdapter** | Hardware or virtual bus (`SocketCanAdapter` has no backend yet; `CansubAdapter` talks to a CSS Electronics CANsub through `@csselectronics/node-client`) |
 
 ```mermaid
 flowchart LR

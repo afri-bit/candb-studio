@@ -4,5 +4,6 @@ export enum AdapterType {
     SLCAN = 'slcan',
     PCAN = 'pcan',
     Vector = 'vector',
+    CANsub = 'cansub',
     Virtual = 'virtual',
 }
