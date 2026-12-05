@@ -12,6 +12,8 @@ import { CanFrame } from './CanFrame';
 export class DecodedMessage {
     public frame: CanFrame;
     public message: Message;
+    /** Signals of {@link message} with per-frame placement resolved, in decode order. */
+    public signals: Signal[];
     /** Pool used to resolve {@link Message} signal references (units, scaling, etc.). */
     public signalPool: Signal[];
     /** Full database for value tables / merged VAL_. */
@@ -22,6 +24,7 @@ export class DecodedMessage {
     constructor(params: {
         frame: CanFrame;
         message: Message;
+        signals: Signal[];
         signalPool: Signal[];
         database: CanDatabase;
         signalValues: Map<string, number>;
@@ -29,6 +32,7 @@ export class DecodedMessage {
     }) {
         this.frame = params.frame;
         this.message = params.message;
+        this.signals = params.signals;
         this.signalPool = params.signalPool;
         this.database = params.database;
         this.signalValues = params.signalValues;

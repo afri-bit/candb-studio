@@ -4,6 +4,7 @@ import type { ISignalDecoder } from '../../core/interfaces/bus/ISignalDecoder';
 import type { CanFrame } from '../../core/models/bus/CanFrame';
 import { DecodedMessage } from '../../core/models/bus/DecodedMessage';
 import type { CanDatabase } from '../../core/models/database/CanDatabase';
+import type { Signal } from '../../core/models/database/Signal';
 import type { Disposable } from '../../core/types';
 import { EventBus } from '../../shared/events/EventBus';
 import type { MonitorFrameDirection } from '../../shared/events/EventTypes';
@@ -30,23 +31,28 @@ export class MonitorService implements ICanBusMonitor {
         data: Uint8Array;
         t: number;
     }> = [];
+    private unsubscribeTransmit: (() => void) | null = null;
+    /** Resolved signals per message id; valid until the database is replaced or mutated (see {@link setDatabase}). */
+    private resolvedSignals = new Map<number, Signal[]>();
 
     constructor(
         private readonly adapter: ICanBusAdapter,
         private readonly decoder: ISignalDecoder,
         private readonly eventBus: EventBus,
         private database: CanDatabase | null = null,
-    ) {
-        this.eventBus.on('bus:frameTransmitted', (f) => this.recordTransmit(f));
-    }
+    ) {}
 
     get isRunning(): boolean {
         return this._isRunning;
     }
 
-    /** Set or update the database used for decoding incoming frames. Pass `null` for raw-only traffic. */
+    /**
+     * Set or update the database used for decoding incoming frames. Pass `null` for raw-only traffic.
+     * Callers must call this after every in-place mutation (`database:changed`): it drops the signal cache.
+     */
     setDatabase(database: CanDatabase | null): void {
         this.database = database;
+        this.resolvedSignals.clear();
     }
 
     start(): void {
@@ -55,6 +61,9 @@ export class MonitorService implements ICanBusMonitor {
         }
         Logger.info('Monitor: starting');
         this._isRunning = true;
+        this.unsubscribeTransmit = this.eventBus.on('bus:frameTransmitted', (f) =>
+            this.recordTransmit(f),
+        );
         this.adapterSubscription = this.adapter.onFrameReceived((frame) => {
             this.handleFrame(frame);
         });
@@ -66,6 +75,9 @@ export class MonitorService implements ICanBusMonitor {
         }
         Logger.info('Monitor: stopping');
         this._isRunning = false;
+        this.unsubscribeTransmit?.();
+        this.unsubscribeTransmit = null;
+        this.pendingTransmits = [];
         this.adapterSubscription?.dispose();
         this.adapterSubscription = null;
     }
@@ -92,10 +104,21 @@ export class MonitorService implements ICanBusMonitor {
     }
 
     private classifyDirection(frame: CanFrame): MonitorFrameDirection {
+        if (this.pendingTransmits.length === 0) {
+            return 'rx';
+        }
         const now = Date.now();
-        this.pendingTransmits = this.pendingTransmits.filter(
-            (p) => now - p.t < PENDING_TX_MAX_AGE_MS,
-        );
+        // Entries are appended in time order, so expired ones are always a prefix.
+        let expired = 0;
+        while (
+            expired < this.pendingTransmits.length &&
+            now - this.pendingTransmits[expired].t >= PENDING_TX_MAX_AGE_MS
+        ) {
+            expired++;
+        }
+        if (expired > 0) {
+            this.pendingTransmits.splice(0, expired);
+        }
         for (let i = 0; i < this.pendingTransmits.length; i++) {
             const p = this.pendingTransmits[i];
             if (p.id !== frame.id || p.isExtended !== frame.isExtended) {
@@ -131,16 +154,22 @@ export class MonitorService implements ICanBusMonitor {
         if (this.database) {
             const messageDef = this.database.findMessageById(frame.id);
             if (messageDef) {
+                let signals = this.resolvedSignals.get(messageDef.id);
+                if (!signals) {
+                    signals = messageDef.getResolvedSignals(
+                        this.database.signalPool,
+                        this.database,
+                    );
+                    this.resolvedSignals.set(messageDef.id, signals);
+                }
                 const signalValues = new Map<string, number>();
-                for (const signal of messageDef.getResolvedSignals(
-                    this.database.signalPool,
-                    this.database,
-                )) {
+                for (const signal of signals) {
                     signalValues.set(signal.name, this.decoder.decode(signal, frame.data));
                 }
                 const decoded = new DecodedMessage({
                     frame,
                     message: messageDef,
+                    signals,
                     signalPool: this.database.signalPool,
                     database: this.database,
                     signalValues,
