@@ -4,6 +4,12 @@ All notable changes to the **candb-studio** extension are documented in this fil
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- [#4](https://github.com/afri-bit/candb-studio/issues/4) **Message ID editing** — changing a message ID in the Definition tab no longer clears the editor after the first digit. The field applies the new ID when you press Enter or leave it (Esc cancels), and the same message stays selected. An empty, non-numeric, out-of-range or duplicate ID is not applied, nothing else on the message changes, and the reason is shown next to the field.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

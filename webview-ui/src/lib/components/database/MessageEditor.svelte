@@ -106,6 +106,8 @@
    * host re-keys it the selection must follow; until the host echoes the change we keep showing it.
    */
   let pendingTargetId = $state<number | null>(null);
+  /** Message that was selected when the pending change was sent; selection only follows if still there. */
+  let pendingFromId = $state<number | null>(null);
   /** Last rejected/invalid edit, shown beside the field it belongs to. */
   let fieldError = $state<{ key: string; message: string } | null>(null);
 
@@ -200,10 +202,18 @@
 
   // Follow the message to its new id once the host has applied the change (runs before render,
   // so the editor pane does not flash empty).
+  // If the user picked another row while the host was working, leave their choice alone.
   $effect.pre(() => {
-    if (pendingTargetId !== null && messages.some((m) => m.id === pendingTargetId)) {
+    if (pendingTargetId === null) return;
+    if (selectedMessageId !== pendingFromId) {
+      pendingTargetId = null;
+      pendingFromId = null;
+      return;
+    }
+    if (messages.some((m) => m.id === pendingTargetId)) {
       selectedMessageId = pendingTargetId;
       pendingTargetId = null;
+      pendingFromId = null;
       fieldError = null;
     }
   });
@@ -282,6 +292,7 @@
     if (key === 'id') {
       const next = parseIdInput(String(value));
       if (next === null) return;
+      pendingFromId = selectedMessageId;
       pendingTargetId = next;
       vscode.postMessage({
         type: 'updateMessage',

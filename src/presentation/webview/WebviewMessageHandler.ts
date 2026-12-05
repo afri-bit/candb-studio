@@ -24,6 +24,7 @@ import { Commands, DEFAULT_BITRATE } from '../../shared/constants';
 import type { EventBus } from '../../shared/events/EventBus';
 import { Logger } from '../../shared/utils/Logger';
 import { messageForUser } from '../../shared/utils/errorUtils';
+import { mutationErrorKey } from './mutationErrorKey';
 import { DocumentTextSync } from '../editors/DocumentTextSync';
 import type {
     ExtensionToWebviewMessage,
@@ -718,7 +719,7 @@ export class WebviewMessageHandler {
                     await this.persistEditorDocument(u);
                 } catch (err: unknown) {
                     Logger.error('updateMessage failed', err);
-                    this.postMutationError(u, messageId, Object.keys(changes)[0], err);
+                    this.postMutationError(u, messageId, mutationErrorKey(err, changes), err);
                 }
                 break;
             }

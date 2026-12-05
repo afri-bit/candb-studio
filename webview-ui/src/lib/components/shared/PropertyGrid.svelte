@@ -28,6 +28,7 @@
 
   let { properties, onChange, onRevert }: Props = $props();
 
+  // Enter commits too: Chromium fires `change` on Enter for a text input, so only Esc needs handling here.
   function handleIntegerKeydown(key: string, event: KeyboardEvent) {
     if (event.key !== 'Escape') return;
     const prop = properties.find((p) => p.key === key);
