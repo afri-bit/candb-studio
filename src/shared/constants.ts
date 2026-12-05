@@ -74,5 +74,4 @@ export const Commands = {
     DISCONNECT_BUS: `${EXTENSION_ID}.disconnectBus`,
     START_MONITOR: `${EXTENSION_ID}.startMonitor`,
     STOP_MONITOR: `${EXTENSION_ID}.stopMonitor`,
-    TRANSMIT_MESSAGE: `${EXTENSION_ID}.transmitMessage`,
 } as const;
