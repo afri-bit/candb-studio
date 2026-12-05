@@ -39,13 +39,7 @@
     onOpenMessage,
   }: Props = $props();
 
-  type SignalDetailTab =
-    | 'definition'
-    | 'messages'
-    | 'receivers'
-    | 'attributes'
-    | 'values'
-    | 'comment';
+  type SignalDetailTab = 'definition' | 'messages' | 'receivers' | 'attributes' | 'values';
 
   let filterText = $state('');
   let messageFilter = $state<string>('all');
@@ -54,7 +48,6 @@
 
   /** Draft for Receivers tab — committed on blur. */
   let receiversDraft = $state('');
-  /** Draft for Comment tab. */
   /** Signal comment: sent shortly after typing stops, on blur and on Ctrl/Cmd+Enter. */
   const commentDraft = new CommentDraft<string>((signalName, text) => {
     const uri = get(documentUri);
@@ -176,6 +169,21 @@
     selectedSignal
       ? [
           { key: 'name', label: 'Name', value: selectedSignal.name, type: 'text' as const },
+          {
+            key: 'comment',
+            label: 'Comment',
+            value: commentDraft.value,
+            type: 'textarea' as const,
+            rows: 3,
+            placeholder: 'Documentation for this signal…',
+            hint: 'Shared by every message that uses this signal. Saved as you type; Ctrl+Enter saves now, Esc reverts.',
+            onInput: (text: string) => {
+              commentDraft.value = text;
+              if (selectedSignal) commentDraft.input(selectedSignal.name);
+            },
+            onBlur: () => commentDraft.flush(),
+            onKeydown: (e: KeyboardEvent) => commentDraft.keydown(e, selectedSignal?.comment ?? ''),
+          },
           {
             key: 'bitLength',
             label: 'Length [bit]',
@@ -525,7 +533,6 @@
     { id: 'receivers', label: 'Receivers' },
     { id: 'attributes', label: 'Attributes' },
     { id: 'values', label: 'Value descriptions' },
-    { id: 'comment', label: 'Comment' },
   ];
 </script>
 
@@ -767,23 +774,6 @@
                   Apply value descriptions
                 </button>
               </div>
-            {:else if signalTab === 'comment'}
-              <label class="recv-area">
-                <span class="recv-label">Comment</span>
-                <textarea
-                  class="recv-text"
-                  rows={6}
-                  bind:value={commentDraft.value}
-                  oninput={() => selectedSignal && commentDraft.input(selectedSignal.name)}
-                  onblur={() => commentDraft.flush()}
-                  onkeydown={(e) => commentDraft.keydown(e, selectedSignal?.comment ?? '')}
-                  aria-describedby="signal-comment-hint"
-                  placeholder="Documentation for this signal…"
-                ></textarea>
-                <span class="comment-hint" id="signal-comment-hint"
-                  >Saved as you type. Ctrl+Enter saves now, Esc reverts.</span
-                >
-              </label>
             {/if}
           </div>
         </div>
@@ -797,13 +787,6 @@
 </div>
 
 <style>
-  .comment-hint {
-    display: block;
-    margin-top: 4px;
-    font-size: 0.85em;
-    color: var(--vscode-descriptionForeground);
-  }
-
   .signal-editor {
     display: flex;
     flex-direction: column;

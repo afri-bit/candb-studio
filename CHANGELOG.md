@@ -4,7 +4,11 @@ All notable changes to the **candb-studio** extension are documented in this fil
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.5.0] - tbd
+
+### Changed
+
+- [#5](https://github.com/afri-bit/candb-studio/issues/5) **Comment on the Definition tab** — messages and signals now show their comment as a multi-row field directly under the name, so you can describe a new message or signal while you define it. The separate Comment tab is gone. Line breaks in comments are kept exactly. A signal's comment is shared by every message that uses the signal, and the field says so.
 
 ### Fixed
 

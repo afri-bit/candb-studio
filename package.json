@@ -2,7 +2,7 @@
   "name": "candb-studio",
   "displayName": "CANdb Studio",
   "description": "CAN database editor and bus connectivity tools for VS Code",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "afri-bit",
   "repository": {
     "type": "git",

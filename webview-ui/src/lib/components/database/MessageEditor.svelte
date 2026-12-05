@@ -38,8 +38,7 @@
     | 'transmitters'
     | 'receivers'
     | 'layout'
-    | 'attributes'
-    | 'comment';
+    | 'attributes';
 
   let messageDetailTab = $state<MessageDetailTab>('definition');
 
@@ -157,6 +156,23 @@
             label: 'Name',
             value: selectedMessage.name,
             type: 'text' as const,
+          },
+          {
+            key: 'comment',
+            label: 'Comment',
+            value: commentDraft.value,
+            type: 'textarea' as const,
+            rows: 3,
+            placeholder: 'Documentation for this message…',
+            hint: 'Saved as you type. Ctrl+Enter saves now, Esc reverts.',
+            error: fieldError?.key === 'comment' ? fieldError.message : undefined,
+            onInput: (text: string) => {
+              commentDraft.value = text;
+              if (selectedMessage) commentDraft.input(selectedMessage.id);
+            },
+            onBlur: () => commentDraft.flush(),
+            onKeydown: (e: KeyboardEvent) =>
+              commentDraft.keydown(e, selectedMessage?.comment ?? ''),
           },
           {
             key: 'id',
@@ -426,7 +442,6 @@
     { id: 'receivers', label: 'Receivers' },
     { id: 'layout', label: 'Layout' },
     { id: 'attributes', label: 'Attributes' },
-    { id: 'comment', label: 'Comment' },
   ];
 </script>
 
@@ -517,7 +532,7 @@
                 onChange={onPropertyChange}
                 onRevert={() => (fieldError = null)}
               />
-              {#if fieldError && fieldError.key !== 'id'}
+              {#if fieldError && fieldError.key !== 'id' && fieldError.key !== 'comment'}
                 <div class="definition-error" role="alert">{fieldError.message}</div>
               {/if}
             {:else if messageDetailTab === 'signals'}
@@ -762,26 +777,6 @@
                 Message-level attribute instances are not edited in the visual database view yet.
                 Use the text editor or extend serialization later.
               </p>
-            {:else if messageDetailTab === 'comment'}
-              <label class="comment-block">
-                <span class="tx-label">Comment</span>
-                <textarea
-                  class="comment-text"
-                  rows={8}
-                  bind:value={commentDraft.value}
-                  oninput={() => selectedMessage && commentDraft.input(selectedMessage.id)}
-                  onblur={() => commentDraft.flush()}
-                  onkeydown={(e) => commentDraft.keydown(e, selectedMessage?.comment ?? '')}
-                  aria-describedby="message-comment-hint"
-                  placeholder="Documentation for this message…"
-                ></textarea>
-                <span class="comment-hint" id="message-comment-hint"
-                  >Saved as you type. Ctrl+Enter saves now, Esc reverts.</span
-                >
-              </label>
-              {#if fieldError && fieldError.key === 'comment'}
-                <div class="definition-error" role="alert">{fieldError.message}</div>
-              {/if}
             {/if}
           </div>
         </div>
@@ -795,13 +790,6 @@
 </div>
 
 <style>
-  .comment-hint {
-    display: block;
-    margin-top: 4px;
-    font-size: 0.85em;
-    color: var(--vscode-descriptionForeground);
-  }
-
   .definition-error {
     margin-top: 6px;
     font-size: 0.85em;
@@ -981,26 +969,6 @@
 
   .layout-bit-wrap :global(.bit-layout) {
     margin-top: 0;
-  }
-
-  .comment-block {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .comment-text {
-    width: 100%;
-    box-sizing: border-box;
-    min-height: 120px;
-    padding: 8px 10px;
-    font-family: var(--vscode-editor-font-family);
-    font-size: 12px;
-    background: var(--vscode-input-background);
-    color: var(--vscode-input-foreground);
-    border: 1px solid var(--vscode-input-border, transparent);
-    border-radius: 6px;
-    resize: vertical;
   }
 
   .detail-placeholder {
