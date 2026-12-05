@@ -12,11 +12,22 @@
      * `integer`: text input (`inputmode=numeric`) that commits on Enter/blur, not per keystroke,
      * reverts on Esc, and hands the raw text to `onChange` so the caller can validate it.
      */
-    type?: 'text' | 'number' | 'integer' | 'boolean' | 'select';
+    type?: 'text' | 'number' | 'integer' | 'boolean' | 'select' | 'textarea';
     options?: string[];
     readonly?: boolean;
     /** Inline error shown under the field (`role="alert"`); marks the input `aria-invalid`. */
     error?: string;
+    /**
+     * `textarea` only: the caller owns the draft (it passes the current text as `value`) and
+     * handles saving, so edits go through these callbacks instead of `onChange`.
+     */
+    rows?: number;
+    placeholder?: string;
+    /** Short usage note shown under a `textarea` and linked with `aria-describedby`. */
+    hint?: string;
+    onInput?: (value: string) => void;
+    onBlur?: () => void;
+    onKeydown?: (event: KeyboardEvent) => void;
   }
 
   interface Props {
@@ -79,6 +90,30 @@
             <option value={opt}>{opt}</option>
           {/each}
         </select>
+      {:else if prop.type === 'textarea'}
+        <textarea
+          id={`prop-${prop.key}`}
+          rows={prop.rows ?? 3}
+          value={String(prop.value)}
+          placeholder={prop.placeholder}
+          disabled={prop.readonly}
+          aria-invalid={prop.error ? 'true' : undefined}
+          aria-describedby={[
+            prop.hint ? `prop-${prop.key}-hint` : '',
+            prop.error ? `prop-${prop.key}-error` : '',
+          ]
+            .filter(Boolean)
+            .join(' ') || undefined}
+          oninput={(e) => prop.onInput?.((e.currentTarget as HTMLTextAreaElement).value)}
+          onblur={() => prop.onBlur?.()}
+          onkeydown={(e) => prop.onKeydown?.(e)}
+        ></textarea>
+        {#if prop.hint}
+          <div class="prop-hint" id={`prop-${prop.key}-hint`}>{prop.hint}</div>
+        {/if}
+        {#if prop.error}
+          <div class="prop-error" id={`prop-${prop.key}-error`} role="alert">{prop.error}</div>
+        {/if}
       {:else if prop.type === 'integer'}
         <input
           id={`prop-${prop.key}`}
@@ -137,7 +172,8 @@
 
   .prop-value input[type='text'],
   .prop-value input[type='number'],
-  .prop-value select {
+  .prop-value select,
+  .prop-value textarea {
     width: 100%;
     box-sizing: border-box;
     padding: 2px 6px;
@@ -149,11 +185,25 @@
   }
 
   .prop-value input:focus,
-  .prop-value select:focus {
+  .prop-value select:focus,
+  .prop-value textarea:focus {
     outline: 1px solid var(--vscode-focusBorder);
   }
 
-  .prop-value input[aria-invalid='true'] {
+  .prop-value textarea {
+    resize: vertical;
+    min-height: 3.5em;
+    line-height: 1.4;
+  }
+
+  .prop-hint {
+    margin-top: 2px;
+    font-size: 0.85em;
+    color: var(--vscode-descriptionForeground);
+  }
+
+  .prop-value input[aria-invalid='true'],
+  .prop-value textarea[aria-invalid='true'] {
     border-color: var(--vscode-inputValidation-errorBorder, var(--vscode-errorForeground));
   }
 
@@ -165,7 +215,8 @@
   }
 
   .prop-value input:disabled,
-  .prop-value select:disabled {
+  .prop-value select:disabled,
+  .prop-value textarea:disabled {
     opacity: 0.6;
   }
 </style>
