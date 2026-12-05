@@ -718,6 +718,7 @@ export class WebviewMessageHandler {
                     await this.persistEditorDocument(u);
                 } catch (err: unknown) {
                     Logger.error('updateMessage failed', err);
+                    this.postMutationError(u, messageId, Object.keys(changes)[0], err);
                 }
                 break;
             }
@@ -957,6 +958,32 @@ export class WebviewMessageHandler {
             documentUri: uri,
             settings: this.getWebviewSettings(),
         });
+    }
+
+    /**
+     * Tell the custom editor that an edit was rejected, so the user sees why instead of the
+     * change silently disappearing.
+     *
+     * @param uri - Document the edit was for.
+     * @param messageId - Id the webview used to address the message.
+     * @param key - Field being edited, when known.
+     * @param err - The failure; its message is shown to the user.
+     */
+    private postMutationError(
+        uri: string,
+        messageId: number,
+        key: string | undefined,
+        err: unknown,
+    ): void {
+        const ctx = this.editorContexts.get(uri);
+        if (!ctx) {
+            return;
+        }
+        const message: ExtensionToWebviewMessage = {
+            type: 'mutation.error',
+            payload: { documentUri: uri, messageId, key, message: messageForUser(err) },
+        };
+        void ctx.panel.webview.postMessage(message);
     }
 
     private getWebviewSettings(): { showOverallView: boolean } {

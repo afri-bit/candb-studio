@@ -2,7 +2,7 @@
   import { get } from 'svelte/store';
   import { vscode } from './lib/vscode';
   import { databaseStore } from './lib/stores/databaseStore';
-  import { documentUri } from './lib/stores/editorContext';
+  import { documentUri, mutationError } from './lib/stores/editorContext';
   import MessageEditor from './lib/components/database/MessageEditor.svelte';
   import SignalEditor from './lib/components/database/SignalEditor.svelte';
   import NodeEditor from './lib/components/database/NodeEditor.svelte';
@@ -178,6 +178,13 @@
           if (localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === null && message.settings) {
             sidebarCollapsed = !message.settings.showOverallView;
           }
+          break;
+        case 'mutation.error':
+          mutationError.set({
+            messageId: message.payload.messageId,
+            key: message.payload.key,
+            message: message.payload.message,
+          });
           break;
       }
     };

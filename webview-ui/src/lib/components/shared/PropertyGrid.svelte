@@ -8,17 +8,33 @@
     key: string;
     label: string;
     value: string | number | boolean;
-    type?: 'text' | 'number' | 'boolean' | 'select';
+    /**
+     * `integer`: text input (`inputmode=numeric`) that commits on Enter/blur, not per keystroke,
+     * reverts on Esc, and hands the raw text to `onChange` so the caller can validate it.
+     */
+    type?: 'text' | 'number' | 'integer' | 'boolean' | 'select';
     options?: string[];
     readonly?: boolean;
+    /** Inline error shown under the field (`role="alert"`); marks the input `aria-invalid`. */
+    error?: string;
   }
 
   interface Props {
     properties: Property[];
     onChange?: (key: string, value: string | number | boolean) => void;
+    /** Called when the user presses Esc in an `integer` field (the field is reset to its stored value). */
+    onRevert?: (key: string) => void;
   }
 
-  let { properties, onChange }: Props = $props();
+  let { properties, onChange, onRevert }: Props = $props();
+
+  function handleIntegerKeydown(key: string, event: KeyboardEvent) {
+    if (event.key !== 'Escape') return;
+    const prop = properties.find((p) => p.key === key);
+    if (!prop) return;
+    (event.currentTarget as HTMLInputElement).value = String(prop.value);
+    onRevert?.(key);
+  }
 
   function handleInput(key: string, event: Event) {
     const target = event.target as HTMLInputElement | HTMLSelectElement;
@@ -28,6 +44,8 @@
     let value: string | number | boolean;
     if (prop.type === 'number') {
       value = Number(target.value);
+    } else if (prop.type === 'integer') {
+      value = target.value;
     } else if (prop.type === 'boolean') {
       value = (target as HTMLInputElement).checked;
     } else {
@@ -60,6 +78,25 @@
             <option value={opt}>{opt}</option>
           {/each}
         </select>
+      {:else if prop.type === 'integer'}
+        <input
+          id={`prop-${prop.key}`}
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          spellcheck="false"
+          value={prop.value}
+          disabled={prop.readonly}
+          aria-invalid={prop.error ? 'true' : undefined}
+          aria-describedby={prop.error ? `prop-${prop.key}-error` : undefined}
+          onchange={(e) => handleInput(prop.key, e)}
+          onkeydown={(e) => handleIntegerKeydown(prop.key, e)}
+        />
+        {#if prop.error}
+          <div class="prop-error" id={`prop-${prop.key}-error`} role="alert">
+            {prop.error}
+          </div>
+        {/if}
       {:else if prop.type === 'number'}
         <input
           id={`prop-${prop.key}`}
@@ -113,6 +150,17 @@
   .prop-value input:focus,
   .prop-value select:focus {
     outline: 1px solid var(--vscode-focusBorder);
+  }
+
+  .prop-value input[aria-invalid='true'] {
+    border-color: var(--vscode-inputValidation-errorBorder, var(--vscode-errorForeground));
+  }
+
+  .prop-error {
+    margin-top: 2px;
+    font-size: 0.85em;
+    color: var(--vscode-errorForeground);
+    overflow-wrap: anywhere;
   }
 
   .prop-value input:disabled,

@@ -9,7 +9,7 @@
   import BitLayoutView from './BitLayoutView.svelte';
   import { get } from 'svelte/store';
   import { vscode } from '../../vscode';
-  import { documentUri } from '../../stores/editorContext';
+  import { documentUri, mutationError } from '../../stores/editorContext';
 
   interface Props {
     messages: MessageDescriptor[];
@@ -91,9 +91,20 @@
     })),
   );
 
-  let selectedMessage = $derived(
-    selectedMessageId !== null ? (messages.find((m) => m.id === selectedMessageId) ?? null) : null,
-  );
+  /**
+   * Id the user just committed in the ID field. The message is addressed by its CAN id, so after the
+   * host re-keys it the selection must follow; until the host echoes the change we keep showing it.
+   */
+  let pendingTargetId = $state<number | null>(null);
+  /** Last rejected/invalid edit, shown beside the field it belongs to. */
+  let fieldError = $state<{ key: string; message: string } | null>(null);
+
+  let selectedMessage = $derived.by(() => {
+    if (selectedMessageId === null) return null;
+    const current = messages.find((m) => m.id === selectedMessageId);
+    if (current) return current;
+    return pendingTargetId !== null ? (messages.find((m) => m.id === pendingTargetId) ?? null) : null;
+  });
 
   /** Unique ECU names that receive this message (from SG_ receiver lists). */
   let messageReceiverNodes = $derived.by(() => {
@@ -135,8 +146,9 @@
           {
             key: 'id',
             label: 'ID (decimal)',
-            value: selectedMessage.id,
-            type: 'number' as const,
+            value: String(selectedMessage.id),
+            type: 'integer' as const,
+            error: fieldError?.key === 'id' ? fieldError.message : undefined,
           },
           {
             key: 'isFd',
@@ -173,6 +185,25 @@
     commentDraft = m?.comment ?? '';
   });
 
+  // Follow the message to its new id once the host has applied the change (runs before render,
+  // so the editor pane does not flash empty).
+  $effect.pre(() => {
+    if (pendingTargetId !== null && messages.some((m) => m.id === pendingTargetId)) {
+      selectedMessageId = pendingTargetId;
+      pendingTargetId = null;
+      fieldError = null;
+    }
+  });
+
+  // The host rejected an edit: keep the old id selected and tell the user why.
+  $effect(() => {
+    const err = $mutationError;
+    if (!err) return;
+    mutationError.set(null);
+    pendingTargetId = null;
+    fieldError = { key: err.key ?? 'general', message: err.message };
+  });
+
   $effect(() => {
     selectedMessageId;
     selectedSignalIndex = null;
@@ -181,10 +212,60 @@
     linkStartBit = 0;
   });
 
+  /**
+   * Validate the text typed in the ID field. Nothing is sent to the host unless it is a plain
+   * decimal integer that no other message uses; the host re-checks range and duplicates.
+   *
+   * @returns The id to commit, or `null` when the edit was rejected or is a no-op.
+   */
+  function parseIdInput(raw: string): number | null {
+    const text = raw.trim();
+    if (text === '') {
+      fieldError = { key: 'id', message: 'ID not applied: the field is empty.' };
+      return null;
+    }
+    if (!/^\d+$/.test(text)) {
+      fieldError = {
+        key: 'id',
+        message: `ID not applied: "${text}" is not a whole decimal number.`,
+      };
+      return null;
+    }
+    const n = Number(text);
+    if (!Number.isSafeInteger(n)) {
+      fieldError = { key: 'id', message: `ID not applied: ${text} is too large.` };
+      return null;
+    }
+    if (n === selectedMessage?.id) {
+      fieldError = null;
+      return null;
+    }
+    const other = messages.find((m) => m.id === n);
+    if (other) {
+      fieldError = {
+        key: 'id',
+        message: `ID not applied: 0x${n.toString(16).toUpperCase()} is already used by ${other.name}. Choose another ID.`,
+      };
+      return null;
+    }
+    return n;
+  }
+
   function onPropertyChange(key: string, value: string | number | boolean) {
     if (selectedMessageId === null) return;
     const uri = get(documentUri);
     if (!uri) return;
+    fieldError = null;
+    if (key === 'id') {
+      const next = parseIdInput(String(value));
+      if (next === null) return;
+      pendingTargetId = next;
+      vscode.postMessage({
+        type: 'updateMessage',
+        payload: { documentUri: uri, messageId: selectedMessageId, changes: { id: next } },
+      });
+      return;
+    }
     // PropertyGrid select returns strings; coerce numeric fields back to number
     let coerced: string | number | boolean = value;
     if (key === 'dlc' && typeof value === 'string') {
@@ -397,7 +478,14 @@
 
           <div class="dbc-card-body message-tab-body">
             {#if messageDetailTab === 'definition'}
-              <PropertyGrid properties={definitionProps} onChange={onPropertyChange} />
+              <PropertyGrid
+                properties={definitionProps}
+                onChange={onPropertyChange}
+                onRevert={() => (fieldError = null)}
+              />
+              {#if fieldError && fieldError.key !== 'id'}
+                <div class="definition-error" role="alert">{fieldError.message}</div>
+              {/if}
             {:else if messageDetailTab === 'signals'}
               <div class="signals-toolbar">
                 {#if onNavigateToSignals}
@@ -664,6 +752,13 @@
 </div>
 
 <style>
+  .definition-error {
+    margin-top: 6px;
+    font-size: 0.85em;
+    color: var(--vscode-errorForeground);
+    overflow-wrap: anywhere;
+  }
+
   .message-editor {
     display: flex;
     flex-direction: column;

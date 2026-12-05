@@ -12,6 +12,7 @@ import type { CanDatabase } from '../../core/models/database/CanDatabase';
 import type { Message } from '../../core/models/database/Message';
 import { Node } from '../../core/models/database/Node';
 import { Signal } from '../../core/models/database/Signal';
+import { validateMessageId } from '../../core/models/database/messageIdRule';
 import { ValueTable } from '../../core/models/database/ValueTable';
 import type { DiagnosticItem } from '../../core/types';
 import {
@@ -20,6 +21,7 @@ import {
     type WebviewSignalInput,
 } from '../../presentation/webview/webviewDescriptorsToDomain';
 import { EventBus } from '../../shared/events/EventBus';
+import { ValidationError } from '../../shared/errors';
 import { MAX_CAN_DLC, MAX_CAN_FD_DLC } from '../../shared/constants';
 import { Logger } from '../../shared/utils/Logger';
 
@@ -249,15 +251,28 @@ export class CanDatabaseService {
         if (!msg) {
             throw new Error(`Message id ${messageId} not found`);
         }
+        // Validate the id before mutating anything, so a rejected update never half-applies
+        // (for example a rename without the id change that came with it).
+        let newId: number | undefined;
+        if ('id' in changes) {
+            const invalid = validateMessageId(changes.id);
+            if (invalid) {
+                throw new ValidationError(invalid, 'id');
+            }
+            newId = changes.id as number;
+            const holder = newId !== msg.id ? db.findMessageById(newId) : undefined;
+            if (holder) {
+                throw new ValidationError(
+                    `ID not applied: 0x${newId.toString(16).toUpperCase()} is already used by ${holder.name}. Choose another ID.`,
+                    'id',
+                );
+            }
+        }
         if ('name' in changes && typeof changes.name === 'string') {
             msg.name = changes.name;
         }
-        if ('id' in changes && typeof changes.id === 'number') {
-            const nid = changes.id;
-            if (nid !== msg.id && db.findMessageById(nid)) {
-                throw new Error(`Message ID ${nid} already exists`);
-            }
-            msg.id = nid;
+        if (newId !== undefined) {
+            msg.id = newId;
         }
         if ('isFd' in changes && typeof changes.isFd === 'boolean') {
             msg.isFd = changes.isFd;
