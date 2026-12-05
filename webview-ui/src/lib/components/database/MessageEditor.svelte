@@ -10,6 +10,7 @@
   import { get } from 'svelte/store';
   import { vscode } from '../../vscode';
   import { documentUri, mutationError } from '../../stores/editorContext';
+  import { CommentDraft } from '../../commentDraft.svelte';
 
   interface Props {
     messages: MessageDescriptor[];
@@ -51,7 +52,16 @@
   let selectedSignalName: string | null = $state(null);
   let txDraft = $state('');
   let quickPickTx = $state('');
-  let commentDraft = $state('');
+  /** Message comment: sent shortly after typing stops, on blur and on Ctrl/Cmd+Enter. */
+  const commentDraft = new CommentDraft<number>((messageId, text) => {
+    const uri = get(documentUri);
+    if (!uri) return;
+    if (messages.find((m) => m.id === messageId)?.comment === text) return;
+    vscode.postMessage({
+      type: 'updateMessage',
+      payload: { documentUri: uri, messageId, changes: { comment: text } },
+    });
+  });
 
   let sortedNodeNames = $derived(
     [...nodes]
@@ -101,9 +111,12 @@
   /** Last rejected/invalid edit, shown beside the field it belongs to. */
   let fieldError = $state<{ key: string; message: string } | null>(null);
 
+  /** Set by "Add message": once that message is the selected one, put the cursor in its Name field. */
+  let focusNameForId = $state<number | null>(null);
+
   let selectedMessage = $derived.by(() => {
-    if (selectedMessageId === null) return null;
-    const current = messages.find((m) => m.id === selectedMessageId);
+    const current =
+      selectedMessageId !== null ? messages.find((m) => m.id === selectedMessageId) : undefined;
     if (current) return current;
     return pendingTargetId !== null ? (messages.find((m) => m.id === pendingTargetId) ?? null) : null;
   });
@@ -184,7 +197,7 @@
   $effect(() => {
     const m = selectedMessage;
     txDraft = m?.transmitter ?? '';
-    commentDraft = m?.comment ?? '';
+    commentDraft.sync(m?.id ?? null, m?.comment ?? '');
   });
 
   // Follow the message to its new id once the host has applied the change (runs before render,
@@ -195,6 +208,7 @@
     if (selectedMessageId !== pendingFromId) {
       pendingTargetId = null;
       pendingFromId = null;
+      focusNameForId = null;
       return;
     }
     if (messages.some((m) => m.id === pendingTargetId)) {
@@ -203,6 +217,17 @@
       pendingFromId = null;
       fieldError = null;
     }
+  });
+
+  // After "Add message": move the cursor to the new message's Name so typing replaces the default name.
+  $effect(() => {
+    if (focusNameForId === null || selectedMessage?.id !== focusNameForId) return;
+    if (messageDetailTab !== 'definition') return;
+    const input = document.getElementById('prop-name') as HTMLInputElement | null;
+    if (!input) return;
+    focusNameForId = null;
+    input.focus();
+    input.select();
   });
 
   // The host rejected an edit: keep the old id selected and tell the user why.
@@ -312,13 +337,6 @@
     onPropertyChange('transmitter', '');
   }
 
-  function commitComment() {
-    if (selectedMessageId === null) return;
-    const cur = selectedMessage?.comment ?? '';
-    if (commentDraft === cur) return;
-    onPropertyChange('comment', commentDraft);
-  }
-
   function addMessage() {
     const uri = get(documentUri);
     if (!uri) return;
@@ -326,6 +344,11 @@
     for (const m of messages) {
       if (m.id >= nextId) nextId = m.id + 1;
     }
+    // Select the new message (and start on its Name) as soon as the host echoes it.
+    messageDetailTab = 'definition';
+    pendingFromId = selectedMessageId;
+    pendingTargetId = nextId;
+    focusNameForId = nextId;
     vscode.postMessage({
       type: 'addMessage',
       payload: {
@@ -745,11 +768,20 @@
                 <textarea
                   class="comment-text"
                   rows={8}
-                  bind:value={commentDraft}
-                  onblur={commitComment}
+                  bind:value={commentDraft.value}
+                  oninput={() => selectedMessage && commentDraft.input(selectedMessage.id)}
+                  onblur={() => commentDraft.flush()}
+                  onkeydown={(e) => commentDraft.keydown(e, selectedMessage?.comment ?? '')}
+                  aria-describedby="message-comment-hint"
                   placeholder="Documentation for this message…"
                 ></textarea>
+                <span class="comment-hint" id="message-comment-hint"
+                  >Saved as you type. Ctrl+Enter saves now, Esc reverts.</span
+                >
               </label>
+              {#if fieldError && fieldError.key === 'comment'}
+                <div class="definition-error" role="alert">{fieldError.message}</div>
+              {/if}
             {/if}
           </div>
         </div>
@@ -763,6 +795,13 @@
 </div>
 
 <style>
+  .comment-hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.85em;
+    color: var(--vscode-descriptionForeground);
+  }
+
   .definition-error {
     margin-top: 6px;
     font-size: 0.85em;

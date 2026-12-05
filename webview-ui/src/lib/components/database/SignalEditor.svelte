@@ -17,6 +17,7 @@
   import PropertyGrid from '../shared/PropertyGrid.svelte';
   import SearchFilter from '../shared/SearchFilter.svelte';
   import { vscode } from '../../vscode';
+  import { CommentDraft } from '../../commentDraft.svelte';
   import { documentUri } from '../../stores/editorContext';
 
   interface Props {
@@ -54,7 +55,16 @@
   /** Draft for Receivers tab — committed on blur. */
   let receiversDraft = $state('');
   /** Draft for Comment tab. */
-  let commentDraft = $state('');
+  /** Signal comment: sent shortly after typing stops, on blur and on Ctrl/Cmd+Enter. */
+  const commentDraft = new CommentDraft<string>((signalName, text) => {
+    const uri = get(documentUri);
+    if (!uri) return;
+    if (signalPool.find((x) => x.name === signalName)?.comment === text) return;
+    vscode.postMessage({
+      type: 'updatePoolSignal',
+      payload: { documentUri: uri, signalName, changes: { comment: text } },
+    });
+  });
   /** Editable VAL_ rows: raw string + label. */
   let valueDescRows = $state<{ raw: string; label: string }[]>([{ raw: '', label: '' }]);
 
@@ -363,21 +373,6 @@
     });
   }
 
-  function commitComment() {
-    if (!selectedSignal) return;
-    const uri = get(documentUri);
-    if (!uri) return;
-    if (commentDraft === (selectedSignal.comment ?? '')) return;
-    vscode.postMessage({
-      type: 'updatePoolSignal',
-      payload: {
-        documentUri: uri,
-        signalName: selectedSignal.name,
-        changes: { comment: commentDraft },
-      },
-    });
-  }
-
   function entriesToValRows(
     entries: Record<number, string> | undefined,
   ): { raw: string; label: string }[] {
@@ -445,12 +440,12 @@
     const s = selectedSignal;
     if (!s) {
       receiversDraft = '';
-      commentDraft = '';
+      commentDraft.sync(null, '');
       valueDescRows = [{ raw: '', label: '' }];
       return;
     }
     receiversDraft = s.receivers?.length ? s.receivers.join(', ') : '';
-    commentDraft = s.comment ?? '';
+    commentDraft.sync(s.name, s.comment ?? '');
     valueDescRows = entriesToValRows(s.valueDescriptions);
     linkStartBit = s.startBit;
     linkPickId = '';
@@ -778,10 +773,16 @@
                 <textarea
                   class="recv-text"
                   rows={6}
-                  bind:value={commentDraft}
-                  onblur={commitComment}
+                  bind:value={commentDraft.value}
+                  oninput={() => selectedSignal && commentDraft.input(selectedSignal.name)}
+                  onblur={() => commentDraft.flush()}
+                  onkeydown={(e) => commentDraft.keydown(e, selectedSignal?.comment ?? '')}
+                  aria-describedby="signal-comment-hint"
                   placeholder="Documentation for this signal…"
                 ></textarea>
+                <span class="comment-hint" id="signal-comment-hint"
+                  >Saved as you type. Ctrl+Enter saves now, Esc reverts.</span
+                >
               </label>
             {/if}
           </div>
@@ -796,6 +797,13 @@
 </div>
 
 <style>
+  .comment-hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.85em;
+    color: var(--vscode-descriptionForeground);
+  }
+
   .signal-editor {
     display: flex;
     flex-direction: column;
