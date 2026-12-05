@@ -118,6 +118,7 @@ export interface DecodedFrameDescriptor {
 
 export type WebviewInboundMessage =
   | { type: 'database.update'; database: CanDatabaseDescriptor; documentUri: string; settings?: { showOverallView: boolean } }
+  | { type: 'mutation.error'; payload: { documentUri: string; messageId: number; key?: string; message: string } }
   | { type: 'monitor.frame'; frame: DecodedFrameDescriptor }
   | { type: 'monitor.clear' }
   | { type: 'connection.stateChanged'; state: CanBusState; adapterType?: string }

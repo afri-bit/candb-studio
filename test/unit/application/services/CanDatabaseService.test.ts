@@ -184,6 +184,72 @@ suite('CanDatabaseService', () => {
     });
   });
 
+  // spec: database-editor/Message identifier editing; database-editor/Rejected identifier edits are explained
+  suite('updateMessage id (issue #4)', () => {
+    const uri = vscode.Uri.file('/fake/path.dbc').toString();
+
+    async function loadWithTwoMessages(): Promise<CanDatabase> {
+      const db = await service.load('/fake/path.dbc');
+      service.addMessage(new Message({ id: 0x100, name: 'ENGINE_DATA', dlc: 8 }));
+      service.addMessage(new Message({ id: 0x200, name: 'BRAKE_DATA', dlc: 8 }));
+      return db;
+    }
+
+    test('re-keys the message to a valid new id', async () => {
+      const db = await loadWithTwoMessages();
+      service.updateMessage(uri, 0x100, { id: 0x123 });
+      assert.strictEqual(db.findMessageById(0x100), undefined);
+      assert.strictEqual(db.findMessageById(0x123)?.name, 'ENGINE_DATA');
+    });
+
+    test('rejects a duplicate id, names the other message, and leaves the message unchanged', async () => {
+      const db = await loadWithTwoMessages();
+      assert.throws(
+        () => service.updateMessage(uri, 0x100, { id: 0x200 }),
+        /ID not applied.*0x200.*BRAKE_DATA/,
+      );
+      assert.strictEqual(db.findMessageById(0x100)?.name, 'ENGINE_DATA');
+    });
+
+    test('rejects NaN (an empty or garbled field)', async () => {
+      await loadWithTwoMessages();
+      assert.throws(() => service.updateMessage(uri, 0x100, { id: Number.NaN }), /ID not applied/);
+    });
+
+    test('rejects negative, fractional and out-of-range ids', async () => {
+      const db = await loadWithTwoMessages();
+      for (const bad of [-1, 1.5, 0x20000000, 0xa0000000]) {
+        assert.throws(() => service.updateMessage(uri, 0x100, { id: bad }), /ID not applied/, String(bad));
+      }
+      assert.strictEqual(db.findMessageById(0x100)?.name, 'ENGINE_DATA');
+    });
+
+    test('rejects a non-number id instead of silently ignoring it', async () => {
+      await loadWithTwoMessages();
+      assert.throws(() => service.updateMessage(uri, 0x100, { id: '291' }), /ID not applied/);
+    });
+
+    test('a rejected id does not partially apply other changes in the same update', async () => {
+      const db = await loadWithTwoMessages();
+      assert.throws(() => service.updateMessage(uri, 0x100, { name: 'RENAMED', id: -5 }), /ID not applied/);
+      assert.strictEqual(db.findMessageById(0x100)?.name, 'ENGINE_DATA');
+    });
+
+    test('a rejected update does not emit database:changed', async () => {
+      await loadWithTwoMessages();
+      let changed = 0;
+      eventBus.on('database:changed', () => { changed++; });
+      assert.throws(() => service.updateMessage(uri, 0x100, { id: 0x200 }));
+      assert.strictEqual(changed, 0);
+    });
+
+    test('setting the id to its current value is a no-op, not a duplicate error', async () => {
+      const db = await loadWithTwoMessages();
+      service.updateMessage(uri, 0x100, { id: 0x100 });
+      assert.strictEqual(db.findMessageById(0x100)?.name, 'ENGINE_DATA');
+    });
+  });
+
   suite('removeMessage', () => {
     test('removes an existing message and returns true', async () => {
       await service.load('/fake/path.dbc');

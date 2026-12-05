@@ -20,6 +20,7 @@ Skip an ADR for a localized bugfix, a copy change, or a feature that already has
 |-----|-------|--------|
 | [0001](0001-github-first-agentic-workflow.md) | GitHub-first agentic workflow (issues, specs, ADRs, PRs) | Accepted (tooling superseded in part by 0002) |
 | [0002](0002-claude-code-and-openspec.md) | Claude Code agentic setup and OpenSpec | Proposed |
+| [0003](0003-message-identity-and-commit-semantics.md) | Stable message identity and commit semantics across the webview RPC | Proposed |
 
 ## How to add an ADR
 

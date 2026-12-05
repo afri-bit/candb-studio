@@ -123,6 +123,14 @@ export type ExtensionToWebviewMessage =
       }
     | { type: 'busStateChanged'; payload: { state: string } }
     | { type: 'error'; payload: { message: string } }
+    /**
+     * A database edit from the custom editor was rejected (for example a duplicate message id).
+     * `key` names the field that was being edited, when known, so the UI can show the reason beside it.
+     */
+    | {
+          type: 'mutation.error';
+          payload: { documentUri: string; messageId: number; key?: string; message: string };
+      }
     /** Normalized monitor row for Signal Lab (matches webview `monitor.frame` shape). */
     | {
           type: 'monitor.frame';
