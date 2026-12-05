@@ -48,7 +48,6 @@
 
   /** Draft for Receivers tab — committed on blur. */
   let receiversDraft = $state('');
-  /** Draft for Comment tab. */
   /** Signal comment: sent shortly after typing stops, on blur and on Ctrl/Cmd+Enter. */
   const commentDraft = new CommentDraft<string>((signalName, text) => {
     const uri = get(documentUri);

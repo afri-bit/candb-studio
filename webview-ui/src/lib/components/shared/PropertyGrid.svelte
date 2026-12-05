@@ -69,7 +69,11 @@
 
 <div class="property-grid">
   {#each properties as prop}
-    <label class="prop-label" for={`prop-${prop.key}`}>{prop.label}</label>
+    <label
+      class="prop-label"
+      class:prop-label-top={prop.type === 'textarea'}
+      for={`prop-${prop.key}`}>{prop.label}</label
+    >
     <div class="prop-value">
       {#if prop.type === 'boolean'}
         <input
@@ -160,6 +164,12 @@
     grid-template-columns: minmax(120px, auto) 1fr;
     gap: 4px 8px;
     align-items: center;
+  }
+
+  /* A multi-row field: line the label up with its first row instead of its middle. */
+  .prop-label-top {
+    align-self: start;
+    padding-top: 3px;
   }
 
   .prop-label {
