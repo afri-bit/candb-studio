@@ -111,8 +111,8 @@
   /** Last rejected/invalid edit, shown beside the field it belongs to. */
   let fieldError = $state<{ key: string; message: string } | null>(null);
 
-  /** Set by "Add message": once the new message is selected, put the cursor in its Name field. */
-  let focusNameWhenShown = $state(false);
+  /** Set by "Add message": once that message is the selected one, put the cursor in its Name field. */
+  let focusNameForId = $state<number | null>(null);
 
   let selectedMessage = $derived.by(() => {
     const current =
@@ -208,6 +208,7 @@
     if (selectedMessageId !== pendingFromId) {
       pendingTargetId = null;
       pendingFromId = null;
+      focusNameForId = null;
       return;
     }
     if (messages.some((m) => m.id === pendingTargetId)) {
@@ -220,10 +221,11 @@
 
   // After "Add message": move the cursor to the new message's Name so typing replaces the default name.
   $effect(() => {
-    if (!focusNameWhenShown || !selectedMessage || messageDetailTab !== 'definition') return;
+    if (focusNameForId === null || selectedMessage?.id !== focusNameForId) return;
+    if (messageDetailTab !== 'definition') return;
     const input = document.getElementById('prop-name') as HTMLInputElement | null;
     if (!input) return;
-    focusNameWhenShown = false;
+    focusNameForId = null;
     input.focus();
     input.select();
   });
@@ -344,8 +346,9 @@
     }
     // Select the new message (and start on its Name) as soon as the host echoes it.
     messageDetailTab = 'definition';
+    pendingFromId = selectedMessageId;
     pendingTargetId = nextId;
-    focusNameWhenShown = true;
+    focusNameForId = nextId;
     vscode.postMessage({
       type: 'addMessage',
       payload: {

@@ -27,3 +27,11 @@ After the user adds a message, the new message SHALL be selected on its Definiti
 #### Scenario: Add and rename
 - **WHEN** the user chooses "Add message" and types a name
 - **THEN** the new message is renamed without clicking its row first
+
+#### Scenario: Add while another message is selected
+- **WHEN** another message is selected and the user chooses "Add message" and types a name
+- **THEN** the new message (not the previously selected one) is selected and renamed, and the previous message is unchanged
+
+#### Scenario: Selection changed during the round trip
+- **WHEN** the user selects a different message before the host has confirmed the new one
+- **THEN** the user's selection is kept and no Name field is focused

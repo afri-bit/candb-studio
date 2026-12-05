@@ -5,6 +5,7 @@
 - [x] 2.1 `CommentDraft` helper: debounce, blur, Ctrl/Cmd+Enter, Esc, keeps unsent text on host update, sends to the originating item
 - [x] 2.2 Use it for message and signal comments
 - [x] 2.3 "Add message" selects the new message and focuses Name
+- [x] 2.3a Selection follows the new message only while the user stays on the message that was selected when it was added (found while merging #4's review fixes: without this a pre-selected message was renamed instead)
 - [ ] 2.4 Automated webview tests for 2.1-2.3 (verified so far only by scripted headless-browser repros against a stubbed host; the webview has no test runner yet)
 
 ## 3. Verification (agent tester)
