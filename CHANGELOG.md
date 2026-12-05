@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- [#7](https://github.com/afri-bit/candb-studio/issues/7) **Comments are no longer lost while typing** — message and signal comments are saved a moment after you stop typing, when you leave the field, or with Ctrl+Enter (Esc discards the unsaved text). An update from the editor no longer overwrites text you are still typing, and a comment is saved to the message or signal it was typed for even if you select another one first. "Add message" now selects the new message and places the cursor in its Name field.
 - [#4](https://github.com/afri-bit/candb-studio/issues/4) **Message ID editing** — changing a message ID in the Definition tab no longer clears the editor after the first digit. The field applies the new ID when you press Enter or leave it (Esc cancels), and the same message stays selected. An empty, non-numeric, out-of-range or duplicate ID is not applied, nothing else on the message changes, and the reason is shown next to the field.
 
 ## [0.4.0] - 2026-12-04
